@@ -1,0 +1,280 @@
+// Arranque y bucle principal.
+import * as THREE from '../lib/three.module.js';
+import { GAME, DEFAULT_LOOKS } from './config.js';
+import { load, save, profileName } from './save.js';
+import { createTouchControls } from './controls/touch.js';
+import { createKeyboardControls } from './controls/keyboard.js';
+import { build as buildSanAntonio } from './world/sanantonio.js';
+import { Player } from './player.js';
+import { FollowCamera } from './camera.js';
+import { Dog } from './characters/dog.js';
+import { Npc, NPC_LOOKS } from './characters/npc.js';
+import { block } from './characters/voxel.js';
+import { showMsg, openDialog, isDialogOpen, advanceDialog, createMinimap, openCustomizer } from './ui.js';
+import { sfx, unlockAudio, startMusic, toggleMusic, isMusicPlaying, setMuted, isMuted } from './audio.js';
+import { createMissions } from './missions.js';
+import { showStart, openNames, openPause, openShop } from './menus.js';
+import { openSheet } from './modal.js';
+import { applyDecor } from './decor.js';
+import { setRewardHook, giveSticker } from './play.js';
+
+const data = load();
+const input = {
+  moveX: 0, moveY: 0, keyX: 0, keyY: 0, keyLook: 0, touchMag: 0,
+  lookDX: 0, lookDY: 0,
+  jump: false, jumpPressed: false, action: false, actionPressed: false, pet: false, petPressed: false,
+};
+const $ = (id) => document.getElementById(id);
+const activeP = () => data.profiles[data.active];
+const N = () => data.settings.names;
+data.profiles.forEach((p) => { p.look = Object.assign({}, DEFAULT_LOOKS[p.id], p.look); });
+
+const canvas = $('game');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, GAME.maxDpr));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 500);
+
+const world = buildSanAntonio(scene);
+const player = new Player(scene, world, activeP().look);
+player.pos.set(world.spawn.x, 0, world.spawn.z);
+const cam = new FollowCamera(camera, world.colliders);
+cam.yaw = 0.5;
+
+// ---- Personajes del mundo
+const npcs = ['mom', 'dad', 'sister'].map((k) => new Npc(scene, k, N()[k], 0, -8, 0));
+npcs.forEach((n) => { n.col = { minX: 0, maxX: 0, minZ: 0, maxZ: 0, h: 99 }; world.colliders.push(n.col); });
+const SAY = {
+  mom: (me) => [`¡Hola, ${me}! Hoy hace un día precioso en San Antonio.`, `¿Ya le diste de comer a ${N().dog}?`],
+  dad: (me) => [`¡Hola, ${me}! Recuerda cruzar los puentes con cuidado.`, 'Las raspas del puesto están riquísimas.'],
+  sister: (me) => [`¡Hola, ${me}! Me encanta tu look.`, 'Pásate por el parque, ¡hay un tobogán genial!'],
+};
+
+// ---- El perrito
+const dog = new Dog(scene, world, activeP().dogItem || 'none');
+dog.place(world.spawn.x + 1.5, world.spawn.z + 1.5);
+const dogState = { item: activeP().dogItem || 'none' };
+const arrow = new THREE.Group();
+arrow.add(block(0.22, 0.22, 0.9, 0xffd23f, 0, 0, 0.1)); arrow.add(block(0.6, 0.22, 0.3, 0xffd23f, 0, 0, 0.7)); arrow.add(block(0.3, 0.22, 0.3, 0xffd23f, 0, 0, 0.95));
+arrow.visible = false; scene.add(arrow);
+
+// ---- Estado de pantalla
+let modalN = 0, started = false, wantShot = null;
+const decorStore = {};
+const lock = async (fn) => { modalN++; try { return await fn(); } finally { modalN--; } };
+const isFrozen = () => modalN > 0 || isDialogOpen() || !started;
+
+unlockAudio();
+const hintEl = $('hint');
+const muteBtn = $('btnMute');
+const syncMute = () => { muteBtn.textContent = isMuted() ? '🔇' : '🔊'; };
+syncMute();
+const tap = (el, fn) => el.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); fn(); });
+tap(muteBtn, () => { setMuted(!isMuted()); syncMute(); });
+createTouchControls(input);
+createKeyboardControls(input);
+const drawMinimap = createMinimap(world);
+
+function refreshHud() {
+  const p = activeP();
+  $('hudCoins').textContent = '🪙 ' + (p.coins || 0); $('hudStars').textContent = '⭐ ' + (p.stars || 0);
+  $('swName').textContent = profileName(1 - data.active);
+}
+setRewardHook(refreshHud);
+function applyNames() {
+  npcs.forEach((n) => n.setName(N()[n.kind]));
+  refreshHud();
+}
+
+// ---- Misiones
+const missions = createMissions({
+  scene, world, player, dog, npcs, cam,
+  profile: activeP, names: N, playerName: () => profileName(data.active),
+  lock, isBusy: isFrozen,
+  say: (kind, lines) => openDialog(N()[kind], lines, { autoRead: activeP().level === 'A', color: NPC_LOOKS[kind].label }),
+  onLine: (t) => { const l = $('mline'); l.textContent = t; l.style.display = t && started ? 'block' : 'none'; },
+  hideUi: (b) => document.body.classList.toggle('nohud', b),
+  capture: () => new Promise((res) => { wantShot = res; }),
+  photoScreen: (img) => new Promise((res) => {
+    const s = openSheet('📸 ¡Foto de familia!', `<div style="text-align:center"><img class="photo" src="${img}" alt="Foto de familia">
+      <div class="row" style="justify-content:center;margin-top:10px"><button class="mbtn b" id="sh">📤 Compartir / Guardar</button><button class="mbtn g" id="ok">✔ Seguir</button></div></div>`, { closable: false });
+    s.el.style.zIndex = 90;
+    s.body.querySelector('#sh').onclick = () => sharePhoto(img);
+    s.body.querySelector('#ok').onclick = () => { s.el.remove(); res(); };
+  }),
+});
+async function sharePhoto(dataUrl) {
+  try {
+    const bin = atob(dataUrl.split(',')[1]), arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    const file = new File([arr], 'foto-de-familia.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: data.settings.title });
+    else { const a = document.createElement('a'); a.href = dataUrl; a.download = 'foto-de-familia.png'; document.body.appendChild(a); a.click(); a.remove(); }
+  } catch (e) { /* cancelado */ }
+}
+
+function loadProfileWorld() {
+  player.setLook(activeP().look);
+  dogState.item = activeP().dogItem || 'none'; dog.setItem(dogState.item);
+  applyDecor(scene, world, activeP(), decorStore);
+  missions.refresh(); refreshHud();
+}
+loadProfileWorld();
+
+function switchPlayer() {
+  data.active = 1 - data.active; save();
+  loadProfileWorld(); sfx.fanfare(); showMsg('⇄ ¡Ahora juega ' + profileName(data.active) + '!');
+  missions.autoOffer();
+}
+tap($('btnSwitch'), () => { if (!isFrozen()) switchPlayer(); });
+tap($('btnLook'), () => {
+  if (isFrozen()) return;
+  modalN++; $('buttons').style.display = 'none'; sfx.pop();
+  openCustomizer(activeP(), dogState, {
+    onChange: () => { player.setLook(activeP().look); dog.setItem(dogState.item); },
+    onClose: () => { modalN--; $('buttons').style.display = 'flex'; },
+  });
+});
+tap($('btnPause'), () => {
+  if (isFrozen()) return;
+  modalN++; sfx.pop();
+  openPause({
+    data, profile: activeP, onClose: () => { modalN--; },
+    onNames: applyNames, onMute: syncMute,
+    onReset: () => { loadProfileWorld(); showMsg('🔄 Progreso reiniciado'); missions.autoOffer(); },
+  });
+});
+
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => setTimeout(resize, 200));
+resize();
+
+// ---- Cosas con las que se puede interactuar (✋)
+function nearestInteractable() {
+  const p = player.pos; let best = null, bd = 1e9;
+  const consider = (it) => { const d = Math.hypot(p.x - it.x, p.z - it.z); if (d < it.r && d < bd) { bd = d; best = it; } };
+  const mi = missions.interactables();
+  if (missions.boating) { mi.forEach(consider); return best; }
+  for (const it of world.interact) consider(it);
+  npcs.forEach((n) => consider({ id: n.kind, x: n.pos.x, z: n.pos.z, r: 2.6, label: N()[n.kind] }));
+  mi.forEach(consider);
+  return best;
+}
+function labelOf(it) {
+  if (it.label && it.run) return it.label;
+  if (it.id === 'radio') return isMusicPlaying() ? 'Apagar la radio' : 'Encender la radio';
+  if (it.id === 'shop') return 'Puesto de raspas';
+  return 'Hablar con ' + it.label;
+}
+async function act(it) {
+  if (!it) { sfx.pop(); return; }
+  if (it.run) { await it.run(); return; }
+  if (it.id === 'radio') { const on = toggleMusic(); showMsg(on ? '🎶 ¡Música de la fiesta!' : '🔇 Radio apagada'); }
+  else if (it.id === 'shop') {
+    modalN++; sfx.ding();
+    openShop({ profile: activeP, onClose: () => { modalN--; refreshHud(); }, onBought: () => { refreshHud(); applyDecor(scene, world, activeP(), decorStore); } });
+  } else if (SAY[it.id]) {
+    sfx.pop();
+    const pending = missions.talk(it.id);
+    if (pending) { await pending; return; }
+    await lock(() => openDialog(N()[it.id], SAY[it.id](profileName(data.active)), { autoRead: activeP().level === 'A', color: NPC_LOOKS[it.id].label }));
+  }
+}
+
+// ---- Avisos de zona y música de la plaza
+const zoneOrder = ['casa', 'mision', 'plaza', 'parque', 'torre', 'rio'].map((id) => world.zones.find((z) => z.id === id));
+let curZone = null, wasInPorch = false, lastParty = -1e9, zoneAt0 = 0;
+function zoneAt(p) { return zoneOrder.find((z) => p.x > z.rect[0] && p.x < z.rect[2] && p.z > z.rect[1] && p.z < z.rect[3]) || null; }
+
+// ---- Pantalla de inicio
+async function begin() {
+  unlockAudio();
+  if (!data.settings.setupDone) { await openNames(data, { firstRun: true }); applyNames(); }
+  started = true; zoneAt0 = performance.now();
+  const l = $('mline'); l.style.display = l.textContent ? 'block' : 'none';
+  missions.autoOffer();
+}
+showStart(data, { onPlay: begin, onNames: async () => { await openNames(data); applyNames(); } });
+
+let last = performance.now(), sniffMsgAt = 0;
+function frame() {
+  const now = performance.now();
+  const dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+
+  if (isDialogOpen() && input.actionPressed) advanceDialog();
+  const frozen = isFrozen();
+  if (!started) cam.yaw += dt * 0.12;
+  if (missions.boating) { if (!frozen) missions.drive(dt, input, cam.yaw); }
+  else {
+    const live = frozen ? Object.assign({}, input, { moveX: 0, moveY: 0, keyX: 0, keyY: 0, jumpPressed: false }) : input;
+    player.update(dt, live, cam.yaw);
+  }
+  cam.update(dt, player.pos, input);
+  world.update(dt, player.pos);
+
+  dog.update(dt, player, world.hidden);
+  npcs.forEach((n) => { n.update(dt, player); n.label.position.y = 3.2 * n.look.height * 0.95; n.label.visible = Math.hypot(player.pos.x - n.pos.x, player.pos.z - n.pos.z) < 9; });
+  missions.update(dt, now);
+
+  world.sun.position.set(player.pos.x + 14, 24, player.pos.z + 10);
+  world.sun.target.position.copy(player.pos);
+
+  // --- ✋ y 🐶
+  const it = frozen ? null : nearestInteractable();
+  hintEl.style.display = it ? 'block' : 'none';
+  if (it) hintEl.textContent = '✋ ' + labelOf(it);
+  if (!frozen && input.actionPressed) act(it);
+  if (!frozen && input.petPressed && !missions.boating) {
+    const d = Math.hypot(player.pos.x - dog.pos.x, player.pos.z - dog.pos.z);
+    if (d < 3.6) { dog.pet(); sfx.bark(); showMsg('🐶 ' + N().dog + ' mueve la cola'); }
+    else if (dog.follow) { sfx.bark(); showMsg('🐶 ¡Ven, ' + N().dog + '!'); }
+    else { sfx.bark(); showMsg('🐶 ¡Se oye ladrar a lo lejos! Sigue las huellas.'); }
+  }
+
+  // --- flecha de olfato
+  const tgt = dog.sniffTarget;
+  arrow.visible = !!tgt && !frozen;
+  if (tgt) {
+    arrow.position.set(dog.pos.x, 2.3 + Math.sin(now / 200) * 0.12, dog.pos.z);
+    arrow.rotation.y = Math.atan2(tgt.x - dog.pos.x, tgt.z - dog.pos.z);
+    if (now - sniffMsgAt > 15000) { sniffMsgAt = now; showMsg('🐶 ¡' + N().dog + ' huele algo escondido!'); }
+  }
+
+  // --- zona actual y música
+  if (started) {
+    const z = zoneAt(player.pos);
+    if (z !== curZone) {
+      curZone = z;
+      if (z && now - zoneAt0 > 1500) showMsg(z.icon + ' ' + z.name, 2200);
+      if (z) giveSticker(activeP(), 'z_' + z.id);
+      if (z && z.id === 'plaza' && now - lastParty > 90000 && !isMusicPlaying()) { lastParty = now; startMusic(2); }
+    }
+    const p = world.porch, inPorch = player.pos.x > p.minX && player.pos.x < p.maxX && player.pos.z > p.minZ && player.pos.z < p.maxZ;
+    if (inPorch && !wasInPorch && now - lastParty > 60000 && !isMusicPlaying()) { lastParty = now; startMusic(2); showMsg('🎶 ¡Llegó la fiesta!'); }
+    wasInPorch = inPorch;
+  }
+  world.radioNote.visible = isMusicPlaying();
+  world.radioNote.position.y = 1.8 + Math.sin(now / 200) * 0.25; world.radioNote.rotation.y += dt * 3;
+
+  drawMinimap(dt, player, dog, missions.marks());
+  input.jumpPressed = input.actionPressed = input.petPressed = false;
+  renderer.render(scene, camera);
+  if (wantShot) { const r = wantShot; wantShot = null; r(canvas.toDataURL('image/png')); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// Para depurar desde la consola del navegador.
+window.__game = { player, cam, input, scene, world, dog, npcs, data, renderer, missions };
+
+// App instalable y sin conexión (solo con http/https).
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});

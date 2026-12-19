@@ -1,0 +1,109 @@
+// Utilidades de bloques y constructor de personas de cubos (jugadoras, mamá, papá, hermana).
+import * as THREE from '../../lib/three.module.js';
+import { COLORS } from '../config.js';
+
+const mats = new Map();
+export function mat(color) {
+  let m = mats.get(color);
+  if (!m) { m = new THREE.MeshLambertMaterial({ color }); mats.set(color, m); }
+  return m;
+}
+
+const unit = new THREE.BoxGeometry(1, 1, 1);
+
+/** Un bloque de tamaño (w,h,d) con su centro en (x,y,z). */
+export function block(w, h, d, color, x = 0, y = 0, z = 0, shadow = true) {
+  const m = new THREE.Mesh(unit, mat(color));
+  m.scale.set(w, h, d);
+  m.position.set(x, y, z);
+  m.castShadow = shadow;
+  m.receiveShadow = true;
+  return m;
+}
+
+/**
+ * Persona de bloques. El frente mira hacia +Z.
+ * opts: { shirt, bottom, skin, hair, hairStyle, accessory, accColor, dress, beard, height }
+ */
+export function buildPerson(opts = {}) {
+  const o = Object.assign({
+    shirt: COLORS.pink, bottom: COLORS.blue, skin: COLORS.skin, hair: COLORS.hairBrown,
+    hairStyle: 'coletas', shoes: COLORS.yellow, accessory: 'none', accColor: 0xff3b3b, dress: false, beard: false, height: 1,
+  }, opts);
+  const root = new THREE.Group();
+  const g = new THREE.Group(); g.scale.setScalar(o.height); root.add(g);
+
+  const legL = new THREE.Group(); legL.position.set(-0.17, 0.62, 0);
+  legL.add(block(0.3, 0.62, 0.3, o.skin, 0, -0.31, 0));
+  legL.add(block(0.32, 0.18, 0.34, o.shoes, 0, -0.56, 0.02));
+  const legR = legL.clone(); legR.position.x = 0.17;
+  g.add(legL, legR);
+
+  if (o.dress) g.add(block(0.92, 0.55, 0.55, o.bottom, 0, 0.62, 0));
+  else g.add(block(0.74, 0.2, 0.4, o.bottom, 0, 0.7, 0));
+  g.add(block(0.74, 0.5, 0.4, o.shirt, 0, 1.05, 0));
+
+  const armL = new THREE.Group(); armL.position.set(-0.5, 1.26, 0);
+  armL.add(block(0.24, 0.3, 0.26, o.shirt, 0, -0.1, 0));
+  armL.add(block(0.22, 0.34, 0.24, o.skin, 0, -0.42, 0));
+  const armR = armL.clone(); armR.position.x = 0.5;
+  g.add(armL, armR);
+
+  const head = new THREE.Group(); head.position.set(0, 1.62, 0);
+  head.add(block(0.56, 0.52, 0.52, o.skin, 0, 0, 0));
+  head.add(block(0.1, 0.12, 0.04, 0x2b1b12, -0.14, 0.04, 0.27, false));
+  head.add(block(0.1, 0.12, 0.04, 0x2b1b12, 0.14, 0.04, 0.27, false));
+  head.add(block(0.2, 0.05, 0.04, 0xd8434f, 0, -0.14, 0.27, false));
+  head.add(block(0.1, 0.06, 0.04, 0xff8fa8, -0.24, -0.06, 0.27, false));
+  head.add(block(0.1, 0.06, 0.04, 0xff8fa8, 0.24, -0.06, 0.27, false));
+  if (o.beard) head.add(block(0.5, 0.2, 0.1, o.hair, 0, -0.2, 0.26));
+
+  // ---- peinados
+  const H = o.hair, st = o.hairStyle;
+  head.add(block(0.62, 0.16, 0.58, H, 0, 0.3, -0.02));                       // pelo arriba
+  if (st === 'corto') {
+    head.add(block(0.62, 0.3, 0.1, H, 0, 0.14, -0.3));
+  } else {
+    head.add(block(0.62, 0.42, 0.14, H, 0, 0.08, -0.3));                     // pelo atrás
+  }
+  if (st === 'coletas') {
+    head.add(block(0.14, 0.34, 0.14, H, -0.4, -0.05, -0.12)); head.add(block(0.14, 0.34, 0.14, H, 0.4, -0.05, -0.12));
+    head.add(block(0.16, 0.12, 0.16, COLORS.magenta, -0.4, 0.16, -0.12)); head.add(block(0.16, 0.12, 0.16, COLORS.magenta, 0.4, 0.16, -0.12));
+  } else if (st === 'cola') {
+    head.add(block(0.16, 0.6, 0.16, H, 0, -0.1, -0.42)); head.add(block(0.2, 0.1, 0.2, COLORS.magenta, 0, 0.18, -0.4));
+  } else if (st === 'mono') {
+    head.add(block(0.3, 0.3, 0.3, H, 0, 0.5, -0.12)); head.add(block(0.34, 0.08, 0.34, COLORS.magenta, 0, 0.36, -0.12));
+  } else if (st === 'suelto' || st === 'largo') {
+    const len = st === 'largo' ? 1.0 : 0.8;
+    head.add(block(0.64, len, 0.14, H, 0, 0.08 - (len - 0.42) / 2, -0.3));
+    head.add(block(0.1, 0.5, 0.34, H, -0.33, 0.04, -0.06)); head.add(block(0.1, 0.5, 0.34, H, 0.33, 0.04, -0.06));
+  }
+
+  // ---- accesorios
+  const A = o.accessory, ac = o.accColor;
+  if (A === 'lazo') {
+    head.add(block(0.16, 0.16, 0.1, 0xff3b8e, 0.18, 0.42, 0.12)); head.add(block(0.16, 0.16, 0.1, 0xff3b8e, 0.34, 0.42, 0.12)); head.add(block(0.1, 0.1, 0.12, 0xffd23f, 0.26, 0.42, 0.12));
+  } else if (A === 'gafas') {
+    head.add(block(0.56, 0.12, 0.05, 0x222222, 0, 0.05, 0.28, false)); head.add(block(0.2, 0.16, 0.06, 0xffd23f, -0.14, 0.05, 0.29, false)); head.add(block(0.2, 0.16, 0.06, 0xffd23f, 0.14, 0.05, 0.29, false));
+  } else if (A === 'gorra') {
+    head.add(block(0.66, 0.16, 0.62, ac, 0, 0.4, -0.01)); head.add(block(0.5, 0.05, 0.3, ac, 0, 0.34, 0.44));
+  } else if (A === 'corona') {
+    const cols = [0xff4fa3, 0xffd23f, 0xff8a1f, 0xa855f7, 0xff3b3b, 0xffffff];
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; head.add(block(0.14, 0.14, 0.14, cols[i % cols.length], Math.cos(a) * 0.34, 0.4, Math.sin(a) * 0.32, false)); }
+  } else if (A === 'sombrero') {
+    head.add(block(1.0, 0.06, 1.0, 0xffd23f, 0, 0.4, 0)); head.add(block(0.58, 0.26, 0.58, 0xffd23f, 0, 0.55, 0)); head.add(block(0.6, 0.08, 0.6, 0xff3b3b, 0, 0.45, 0));
+  }
+  g.add(head);
+
+  let phase = 0;
+  function animate(dt, speed01, jumping) {
+    if (speed01 > 0.05 && !jumping) phase += dt * 11 * speed01;
+    const s = (speed01 > 0.05 && !jumping) ? Math.sin(phase) * 0.9 * Math.min(1, speed01) : 0;
+    const k = Math.min(1, dt * 14);
+    legL.rotation.x += (s - legL.rotation.x) * k;
+    legR.rotation.x += (-s - legR.rotation.x) * k;
+    armL.rotation.x += ((jumping ? -2.6 : -s) - armL.rotation.x) * k;
+    armR.rotation.x += ((jumping ? -2.6 : s) - armR.rotation.x) * k;
+  }
+  return { group: root, animate, head };
+}

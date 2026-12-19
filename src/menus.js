@@ -1,0 +1,214 @@
+// Menús: pantalla de inicio, nombres, pausa, álbum, panel de padres y tienda.
+import { openSheet, ask, tell, injectModalCss } from './modal.js';
+import { save, profileName, resetProfile } from './save.js';
+import { STICKERS } from './content/stickers.js';
+import { SKILLS, skillsFor, skillState, accuracy } from './learning/engine.js';
+import { T, numOptions, eq } from './learning/generators.js';
+import { HAIR_COLORS, SHIRT_COLORS, BOTTOM_COLORS, ACCESSORIES, DOG_ITEMS } from './config.js';
+import { DECOR } from './decor.js';
+import { playCustom, addCoins, giveSticker } from './play.js';
+import { sfx, setMuted, isMuted } from './audio.js';
+import { showMsg } from './ui.js';
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const hex = (n) => '#' + n.toString(16).padStart(6, '0');
+
+// ---------- inicio ----------
+export function showStart(data, { onPlay, onNames }) {
+  injectModalCss();
+  const el = document.createElement('div'); el.className = 'sheet'; el.style.background = 'linear-gradient(180deg,rgba(60,190,255,.55),rgba(255,230,160,.45))';
+  el.innerHTML = `<div style="text-align:center"><h1 class="titlebig">${esc(data.settings.title)}</h1>
+    <div class="row" style="justify-content:center"><button class="mbtn g" id="play" style="font-size:36px;min-width:260px;min-height:92px">▶ Jugar</button>
+    <button class="mbtn b" id="cfg" style="min-height:92px">⚙️ Ajustes</button></div></div>`;
+  document.body.appendChild(el);
+  el.querySelector('#play').onclick = () => { el.remove(); onPlay(); };
+  el.querySelector('#cfg').onclick = async () => { await onNames(); el.querySelector('.titlebig').textContent = data.settings.title; };
+  return el;
+}
+
+// ---------- nombres y ajustes ----------
+export function openNames(data, { firstRun = false } = {}) {
+  return new Promise((resolve) => {
+    const S = data.settings, N = S.names;
+    const F = [['title', 'Título del juego', S], ['p1', 'Jugadora 1', N], ['p2', 'Jugadora 2', N], ['sister', 'Hermana mayor', N], ['mom', 'Mamá', N], ['dad', 'Papá', N], ['dog', 'Perrito', N]];
+    const chips = (i) => `<div class="row" data-p="${i}"><button class="mbtn b" data-lv="A">A · 7 años</button><button class="mbtn b" data-lv="B">B · 11 años</button>
+      <button class="mbtn p" data-lg="es">Español</button><button class="mbtn p" data-lg="en">English</button><button class="mbtn p" data-lg="bi">Bilingüe</button></div>`;
+    const s = openSheet(firstRun ? '¡Bienvenidos! Cuéntanos quiénes juegan' : '⚙️ Ajustes', `
+      <p style="margin:0 0 6px;font-size:16px;color:#567">Los nombres solo se guardan en este dispositivo.</p>
+      ${F.map(([k, label, o]) => `<label class="lab">${label}</label><input class="sin" data-k="${k}" maxlength="20" value="${esc(o[k] || '')}">`).join('')}
+      <label class="lab">Nivel e idioma de los retos de Jugadora 1</label>${chips(0)}
+      <label class="lab">Nivel e idioma de los retos de Jugadora 2</label>${chips(1)}
+      <div class="row" style="margin-top:14px"><button class="mbtn g" id="ok">✔ Guardar</button></div>`, { closable: !firstRun, onClose: () => resolve() });
+    const refresh = () => s.body.querySelectorAll('[data-p]').forEach((row) => {
+      const p = data.profiles[+row.dataset.p];
+      row.querySelectorAll('[data-lv]').forEach((b) => b.classList.toggle('sel', b.dataset.lv === p.level));
+      row.querySelectorAll('[data-lg]').forEach((b) => b.classList.toggle('sel', b.dataset.lg === p.lang));
+    });
+    s.body.querySelectorAll('[data-p] button').forEach((b) => {
+      b.onclick = () => { const p = data.profiles[+b.parentElement.dataset.p]; if (b.dataset.lv) p.level = b.dataset.lv; else p.lang = b.dataset.lg; sfx.pop(); refresh(); };
+    });
+    refresh();
+    s.body.querySelector('#ok').onclick = () => {
+      s.body.querySelectorAll('.sin').forEach((i) => { const [, , o] = F.find((f) => f[0] === i.dataset.k); const v = i.value.trim().slice(0, 20); if (v) o[i.dataset.k] = v; });
+      S.setupDone = true; save(); sfx.fanfare(); s.el.remove(); resolve(true);
+    };
+  });
+}
+
+// ---------- álbum ----------
+export function openAlbum(profile) {
+  const n = profile.stickers.length;
+  const s = openSheet(`📒 Álbum de calcomanías (${n}/${STICKERS.length})`, `<div class="sgrid" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">${STICKERS.map((k) => {
+    const has = profile.stickers.includes(k.id);
+    return `<div class="stk ${has ? '' : 'lock'}"><div class="i">${has ? k.icon : '❔'}</div><b>${has ? k.name : '???'}</b><small>${k.how}</small></div>`;
+  }).join('')}</div>`);
+  return s;
+}
+
+// ---------- panel de padres ----------
+function adultGate() {
+  return new Promise((res) => {
+    const a = 30 + Math.floor(Math.random() * 60), b = 4 + Math.floor(Math.random() * 6), c = 10 + Math.floor(Math.random() * 80), ans = a * b + c;
+    let v = '';
+    const s = openSheet('👪 Solo para adultos', `<p style="font-size:24px;margin:0">Para entrar, resuelve:<br><b>${a} × ${b} + ${c} = ?</b></p>
+      <div class="big" id="val" style="text-align:center;min-height:56px;color:#2d6bd6"></div>
+      <div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '⌫', 0, '✔'].map((k) => `<button class="mbtn ${k === '✔' ? 'g' : 'b'}" data-k="${k}">${k}</button>`).join('')}</div>`, { onClose: () => res(false) });
+    s.body.querySelectorAll('[data-k]').forEach((bt) => {
+      bt.onclick = () => {
+        const k = bt.dataset.k;
+        if (k === '⌫') v = v.slice(0, -1); else if (k === '✔') { if (+v === ans) { s.el.remove(); res(true); } else { sfx.oops(); v = ''; } } else if (v.length < 5) v += k;
+        s.body.querySelector('#val').textContent = v;
+      };
+    });
+  });
+}
+export async function openParent(data, onChange) {
+  if (!(await adultGate())) return;
+  let pi = data.active;
+  const s = openSheet('👪 Panel de padres', '', {});
+  const draw = () => {
+    const p = data.profiles[pi];
+    const rows = skillsFor(p.level).map((id) => {
+      const st = skillState(p, id), acc = accuracy(st), weak = st.n >= 3 && acc < 0.6;
+      return `<tr><td>${SKILLS[id].icon} ${SKILLS[id].name.es}${weak ? ' ⚠️' : ''}</td><td>${st.grade}/3</td><td>${st.n}</td>
+        <td style="width:34%"><div class="bar"><i style="width:${acc === null ? 0 : Math.round(acc * 100)}%;background:${weak ? '#ff8a00' : '#00c853'}"></i></div>${acc === null ? '—' : Math.round(acc * 100) + '%'}</td></tr>`;
+    }).join('');
+    const weakNames = skillsFor(p.level).filter((id) => { const st = skillState(p, id); return st.n >= 3 && accuracy(st) < 0.6; }).map((id) => SKILLS[id].name.es);
+    const done = Object.keys(p.mis.done).length;
+    s.body.innerHTML = `<div class="row">${data.profiles.map((q, i) => `<button class="mbtn ${i === pi ? 'g' : 'gray'}" data-pi="${i}">${esc(profileName(i))}</button>`).join('')}</div>
+      <h3>Nivel e idioma de los retos</h3>
+      <div class="row"><button class="mbtn b ${p.level === 'A' ? 'sel' : ''}" data-lv="A">A · 7 años</button><button class="mbtn b ${p.level === 'B' ? 'sel' : ''}" data-lv="B">B · 11 años</button>
+      ${['es', 'en', 'bi'].map((l) => `<button class="mbtn p ${p.lang === l ? 'sel' : ''}" data-lg="${l}">${{ es: 'Español', en: 'English', bi: 'Bilingüe' }[l]}</button>`).join('')}</div>
+      <h3>Resumen</h3><div>🪙 ${p.coins} · ⭐ ${p.stars} · Misiones: ${done}/6 · Calcomanías: ${p.stickers.length}/${STICKERS.length}</div>
+      <h3>Práctica por habilidad (nivel ${p.level})</h3>
+      <table class="tbl"><tr><th>Habilidad</th><th>Grado</th><th>Retos</th><th>Aciertos al 1.er intento</th></tr>${rows}</table>
+      <h3>Para repasar</h3><div>${weakNames.length ? '⚠️ ' + weakNames.join(', ') : 'Aún no hay habilidades con dificultad marcada (se muestran tras 3 retos).'}</div>
+      <p style="font-size:14px;color:#567">Todo se guarda solo en este dispositivo.</p>`;
+    s.body.querySelectorAll('[data-pi]').forEach((b) => { b.onclick = () => { pi = +b.dataset.pi; draw(); }; });
+    s.body.querySelectorAll('[data-lv]').forEach((b) => { b.onclick = () => { p.level = b.dataset.lv; save(); onChange(); draw(); }; });
+    s.body.querySelectorAll('[data-lg]').forEach((b) => { b.onclick = () => { p.lang = b.dataset.lg; save(); onChange(); draw(); }; });
+  };
+  draw();
+}
+
+// ---------- pausa ----------
+export function openPause(api) {
+  const s = openSheet('⏸ Pausa', `<div class="sgrid">
+    <button class="mbtn g" id="back">▶ Seguir jugando</button>
+    <button class="mbtn b" id="cfg">⚙️ Ajustes</button>
+    <button class="mbtn y" id="alb">📒 Álbum</button>
+    <button class="mbtn p" id="snd">${isMuted() ? '🔇 Sonido apagado' : '🔊 Sonido encendido'}</button>
+    <button class="mbtn b" id="par">👪 Padres</button>
+    <button class="mbtn r" id="rst">🔄 Reiniciar mi progreso</button></div>`, { onClose: api.onClose });
+  const q = (id) => s.body.querySelector('#' + id);
+  q('back').onclick = () => s.close();
+  q('cfg').onclick = async () => { await openNames(api.data); api.onNames(); };
+  q('alb').onclick = () => openAlbum(api.profile());
+  q('snd').onclick = () => { setMuted(!isMuted()); q('snd').textContent = isMuted() ? '🔇 Sonido apagado' : '🔊 Sonido encendido'; api.onMute(); };
+  q('par').onclick = () => openParent(api.data, api.onNames);
+  q('rst').onclick = async () => {
+    const nm = profileName(api.data.active);
+    if (!(await ask(`¿Borrar TODO el avance de ${esc(nm)}? (misiones, monedas y calcomanías)`, 'Sí, borrar', 'No'))) return;
+    if (!(await ask('¿Segura? Esto no se puede deshacer.', 'Sí, estoy segura', 'No, cancelar'))) return;
+    resetProfile(api.data.active); s.close(); api.onReset();
+  };
+}
+
+// ---------- tienda de raspas ----------
+const RASPAS = ['🍓 Fresa', '🥭 Mango', '🍇 Uva', '🍋 Limón'];
+function catalog(p) {
+  const L = [{ key: 'raspa', icon: '🍧', name: 'Raspa', price: 4, repeat: true }];
+  HAIR_COLORS.filter((h) => h.price).forEach((h) => L.push({ key: 'hair:' + h.c, sw: h.c, name: 'Pelo', price: h.price }));
+  SHIRT_COLORS.filter((h) => h.price).forEach((h) => L.push({ key: 'shirt:' + h.c, sw: h.c, name: 'Camiseta', price: h.price }));
+  BOTTOM_COLORS.filter((h) => h.price).forEach((h) => L.push({ key: 'bottom:' + h.c, sw: h.c, name: 'Short', price: h.price }));
+  ACCESSORIES.filter((a) => a.price).forEach((a) => L.push({ key: 'acc:' + a.id, icon: a.icon, name: a.name, price: a.price }));
+  DOG_ITEMS.filter((a) => a.price).forEach((a) => L.push({ key: 'dog:' + a.id, icon: a.icon, name: a.name + ' (perrito)', price: a.price }));
+  DECOR.forEach((d) => L.push({ key: 'decor:' + d.id, icon: d.icon, name: d.name + ' (casa)', price: d.price }));
+  return L;
+}
+/** Paga calculando: en nivel B hay 20 % de descuento; en nivel A se compara o se resta con bloques. */
+function payChallenge(p, item) {
+  const disc = p.level === 'B';
+  const cost = disc ? item.price * 0.8 : item.price;
+  const left = p.coins - cost;
+  let ch;
+  if (disc) {
+    ch = {
+      type: 'choice', prompt: T('Hoy hay 20 % de descuento. ¿Cuántas monedas pagas?', "It's 20% off today. How many coins do you pay?"),
+      visual: eq(`${item.icon || '🛍️'} 🪙${item.price} · −20%`), read: T(`${item.price} monedas con veinte por ciento de descuento`, `${item.price} coins with twenty percent off`),
+      options: numOptions(cost, [item.price * 0.2, 2, 4, 1], 1), answer: cost,
+      help: { html: eq(`20% de ${item.price} = ${item.price * 0.2}`), text: T(`El 20 % de ${item.price} es ${item.price * 0.2}. Réstalo del precio.`, `20% of ${item.price} is ${item.price * 0.2}. Take it away from the price.`) },
+      explain: T(`${item.price} − ${item.price * 0.2} = ${cost}.`, `${item.price} − ${item.price * 0.2} = ${cost}.`),
+    };
+  } else if (left <= 20) {
+    ch = {
+      type: 'choice', prompt: T('Pagas con tus monedas. ¿Cuántas te quedan?', 'You pay with your coins. How many are left?'),
+      visual: eq(`🪙${p.coins} − ${cost} = ?`), read: T(`${p.coins} menos ${cost}`, `${p.coins} minus ${cost}`),
+      options: numOptions(left, [1, 2, 3, 10], 0, 99), answer: left,
+      help: { html: `<div class="blocks"><span class="grp">${Array.from({ length: Math.min(left, 20) }, () => '<span class="blk c1"></span>').join('')}</span><span class="grp">${Array.from({ length: cost }, () => '<span class="blk gone"></span>').join('')}</span></div>`, text: T('Quita las monedas que gastas y cuenta las que sobran.', 'Take away the coins you spend and count the rest.') },
+      explain: T(`${p.coins} − ${cost} = ${left}.`, `${p.coins} − ${cost} = ${left}.`),
+    };
+  } else {
+    ch = {
+      type: 'choice', prompt: T('¿Cuál número es MAYOR?', 'Which number is BIGGER?'),
+      visual: eq(`🪙${p.coins} <span class="arrow">o</span> 🏷️${cost}`), read: T(`${p.coins} o ${cost}`, `${p.coins} or ${cost}`),
+      options: [{ value: p.coins, html: String(p.coins) }, { value: cost, html: String(cost) }], answer: p.coins,
+      help: { html: eq(`${cost} … ${p.coins}`), text: T('El número que se dice más tarde al contar es el mayor.', 'The number you say later when counting is bigger.') },
+      explain: T(`${p.coins} es mayor que ${cost}: ¡te alcanza!`, `${p.coins} is bigger than ${cost}: you can afford it!`),
+    };
+  }
+  return { ch, cost, skill: disc ? 'dinero' : (left <= 20 ? 'sumresta' : 'comparar') };
+}
+
+export function openShop(api) {
+  const p = api.profile();
+  const s = openSheet('🍧 Puesto de raspas', '', { onClose: api.onClose });
+  const draw = () => {
+    const L = catalog(p);
+    s.body.innerHTML = `<div class="row" style="margin-bottom:8px"><b style="font-size:26px">🪙 ${p.coins}</b>
+      <span style="font-size:15px;color:#567">${p.level === 'B' ? '¡Hoy 20 % de descuento: calcula cuánto pagas!' : 'Paga calculando. ¡Los retos dan monedas!'}</span></div>
+      <div class="sgrid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${L.map((it) => {
+        const owned = !it.repeat && p.owned.includes(it.key);
+        const face = it.sw ? `<span style="display:inline-block;width:46px;height:46px;border-radius:12px;border:3px solid #fff;box-shadow:0 0 0 2px #ccd;background:${hex(it.sw)}"></span>` : `<span style="font-size:42px">${it.icon}</span>`;
+        return `<button class="mbtn ${owned ? 'gray' : 'y'}" data-k="${it.key}" style="flex-direction:column;min-height:104px" ${owned ? 'disabled' : ''}>${face}<small>${it.name}</small><b>${owned ? '✔ Tuyo' : '🪙 ' + it.price}</b></button>`;
+      }).join('')}</div>`;
+    s.body.querySelectorAll('[data-k]').forEach((b) => { b.onclick = () => buy(L.find((x) => x.key === b.dataset.k)); });
+  };
+  async function buy(it) {
+    const { ch, cost, skill } = payChallenge(p, it);
+    if (p.coins < cost) { sfx.oops(); showMsg(`Te faltan ${Math.ceil(cost - p.coins)} 🪙: ¡gana más con retos y misiones!`, 3000); return; }
+    s.el.style.display = 'none';
+    await playCustom(p, skill, ch);
+    s.el.style.display = '';
+    p.coins -= cost; save();
+    if (it.key === 'raspa') { const f = RASPAS[Math.floor(Math.random() * RASPAS.length)]; sfx.coin(); await tell('🍧 ¡Qué rica!', `<p style="font-size:26px">Te tomaste una raspa de <b>${f}</b>. ¡Qué fresquita!</p>`, '¡Gracias!'); }
+    else {
+      p.owned.push(it.key);
+      if (it.key.startsWith('decor:')) p.decor.push(it.key.slice(6)); else giveSticker(p, 'estilo');
+      sfx.fanfare(); showMsg('🛍️ ¡Compraste ' + it.name + '!', 2600);
+    }
+    p.bought = (p.bought || 0) + 1; giveSticker(p, 'raspa'); save();
+    api.onBought(); draw();
+  }
+  draw();
+}

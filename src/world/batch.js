@@ -1,0 +1,43 @@
+// Agrupa miles de cubos estáticos en pocas mallas (muy importante para los 60 cuadros por segundo del iPad).
+import * as THREE from '../../lib/three.module.js';
+
+export function createBatch({ basic = false } = {}) {
+  const proto = new THREE.BoxGeometry(1, 1, 1);
+  const P = proto.attributes.position.array, N = proto.attributes.normal.array, I = proto.index.array;
+  const lists = { cast: { p: [], n: [], c: [], i: [], count: 0 }, flat: { p: [], n: [], c: [], i: [], count: 0 } };
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), t = new THREE.Vector3();
+  const nm = new THREE.Matrix3(), v = new THREE.Vector3(), col = new THREE.Color();
+
+  /** Un cubo escalado (w,h,d) con centro en (x,y,z). o: { cast:false, rx, ry, rz } */
+  function add(w, h, d, color, x, y, z, o = {}) {
+    const L = o.cast === false ? lists.flat : lists.cast;
+    e.set(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ'); q.setFromEuler(e);
+    m4.compose(t.set(x, y, z), q, s.set(w, h, d)); nm.getNormalMatrix(m4); col.set(color);
+    for (let k = 0; k < 24; k++) {
+      v.set(P[k * 3], P[k * 3 + 1], P[k * 3 + 2]).applyMatrix4(m4); L.p.push(v.x, v.y, v.z);
+      v.set(N[k * 3], N[k * 3 + 1], N[k * 3 + 2]).applyMatrix3(nm).normalize(); L.n.push(v.x, v.y, v.z);
+      L.c.push(col.r, col.g, col.b);
+    }
+    for (let k = 0; k < I.length; k++) L.i.push(L.count + I[k]);
+    L.count += 24;
+  }
+
+  function build(scene) {
+    const meshes = [];
+    for (const key of ['cast', 'flat']) {
+      const L = lists[key]; if (!L.count) continue;
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(L.p, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(L.n, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(L.c, 3));
+      g.setIndex(L.count > 65535 ? new THREE.Uint32BufferAttribute(L.i, 1) : new THREE.Uint16BufferAttribute(L.i, 1));
+      g.computeBoundingSphere();
+      const mat = basic ? new THREE.MeshBasicMaterial({ vertexColors: true }) : new THREE.MeshLambertMaterial({ vertexColors: true });
+      const m = new THREE.Mesh(g, mat);
+      m.castShadow = key === 'cast' && !basic; m.receiveShadow = !basic;
+      scene.add(m); meshes.push(m);
+    }
+    return meshes;
+  }
+  return { add, build, count: () => lists.cast.count / 24 + lists.flat.count / 24 };
+}

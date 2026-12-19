@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#19c3ff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Bloques">
+<title>Aventura en Bloques</title>
+<style>
+  :root { --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
+          --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none;
+      -webkit-user-select: none; user-select: none; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #19c3ff; overscroll-behavior: none;
+               touch-action: none; font-family: "Trebuchet MS", system-ui, sans-serif; position: fixed; width: 100%; }
+  canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #look { position: fixed; top: 0; right: 0; width: 50%; height: 100%; touch-action: none; }
+  #joy { position: fixed; left: calc(36px + var(--safe-l)); bottom: calc(36px + var(--safe-b));
+         width: 170px; height: 170px; border-radius: 50%; background: rgba(255,255,255,.28);
+         border: 4px solid rgba(255,255,255,.7); touch-action: none; }
+  #joy .knob { position: absolute; left: 50%; top: 50%; width: 76px; height: 76px; margin: -38px 0 0 -38px;
+               border-radius: 50%; background: #ff4fa3; border: 4px solid #fff; box-shadow: 0 4px 0 #c2297a; }
+  #buttons { position: fixed; right: calc(30px + var(--safe-r)); bottom: calc(30px + var(--safe-b));
+             display: flex; gap: 18px; align-items: flex-end; }
+  .btn { width: 88px; height: 88px; border-radius: 50%; border: 4px solid #fff; color: #fff; font-size: 40px;
+         display: flex; align-items: center; justify-content: center; touch-action: none;
+         box-shadow: 0 6px 0 rgba(0,0,0,.25); }
+  .btn:active, .btn.down { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+  #btnJump { background: #ffb300; }
+  #btnAct { background: #00c853; }
+  #btnPet { background: #ff4fa3; }
+  #hud { position: fixed; top: calc(12px + var(--safe-t)); left: calc(16px + var(--safe-l)); color: #fff;
+         font-weight: 800; font-size: 20px; text-shadow: 0 2px 0 rgba(0,0,0,.35); pointer-events: none; }
+  #msg { position: fixed; top: calc(70px + var(--safe-t)); left: 50%; transform: translateX(-50%); color: #fff;
+         font-size: 28px; font-weight: 800; text-align: center; padding: 10px 22px; border-radius: 30px;
+         background: rgba(255,79,163,.9); border: 3px solid #fff; display: none; pointer-events: none; white-space: nowrap; }
+  #hint { position: fixed; bottom: calc(135px + var(--safe-b)); right: calc(30px + var(--safe-r)); color: #fff; font-size: 22px;
+          font-weight: 800; padding: 8px 18px; border-radius: 24px; background: #00c853; border: 3px solid #fff;
+          display: none; pointer-events: none; }
+  .pill { position: fixed; left: calc(16px + var(--safe-l)); height: 52px; padding: 0 16px; border-radius: 26px; border: 4px solid #fff; color: #fff; font-size: 19px; font-weight: 800;
+          display: flex; align-items: center; gap: 8px; box-shadow: 0 5px 0 rgba(0,0,0,.25); touch-action: none; }
+  .pill:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+  #btnSwitch { top: calc(52px + var(--safe-t)); background: #a855f7; }
+  #btnLook { top: calc(112px + var(--safe-t)); background: #2ee6d6; }
+  #minimap { position: fixed; top: calc(84px + var(--safe-t)); right: calc(16px + var(--safe-r)); width: 124px; height: 124px; border-radius: 16px; pointer-events: none; box-shadow: 0 4px 0 rgba(0,0,0,.25); }
+  #dialog { position: fixed; top: calc(64px + var(--safe-t)); left: 50%; transform: translateX(-50%); width: min(560px, calc(100vw - 340px)); min-width: 300px; display: none; z-index: 30;
+            background: #fff; border: 5px solid #fff; border-radius: 24px; box-shadow: 0 8px 0 rgba(0,0,0,.25); padding: 12px 16px 14px; }
+  #dialog .dname { display: inline-block; color: #fff; font-weight: 800; font-size: 20px; padding: 4px 16px; border-radius: 16px; margin: -26px 0 6px -4px; }
+  #dialog .dtext { font-size: 22px; font-weight: 700; color: #234; line-height: 1.25; min-height: 56px; }
+  #dialog .drow { display: flex; gap: 10px; justify-content: flex-end; margin-top: 8px; }
+  #dialog button { border-radius: 22px; border: 4px solid #fff; color: #fff; font-weight: 800; font-family: inherit; box-shadow: 0 4px 0 rgba(0,0,0,.25); }
+  #dialog .dspk { width: 56px; height: 56px; font-size: 26px; background: #2d9cff; border-radius: 50%; }
+  #dialog .dnext { min-height: 56px; padding: 0 24px; font-size: 22px; background: #00c853; }
+  #panel { position: fixed; top: calc(10px + var(--safe-t)); bottom: calc(10px + var(--safe-b)); right: calc(10px + var(--safe-r)); width: min(380px, 48vw); display: none; flex-direction: column; z-index: 30;
+           background: rgba(255,255,255,.96); border: 5px solid #fff; border-radius: 24px; box-shadow: 0 8px 0 rgba(0,0,0,.25); overflow: hidden; touch-action: pan-y; }
+  #panel .ptop { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #ff4fa3; color: #fff; font-size: 22px; }
+  #panel .pclose { min-height: 48px; padding: 0 18px; border-radius: 24px; border: 3px solid #fff; background: #00c853; color: #fff; font-size: 20px; font-weight: 800; font-family: inherit; }
+  #panel .ptabs { display: flex; gap: 4px; padding: 8px; background: #eaf7ff; }
+  #panel .ptab { flex: 1; min-height: 62px; border-radius: 16px; border: 3px solid #fff; background: #bfe9ff; font-size: 26px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: inherit; }
+  #panel .ptab small { font-size: 12px; font-weight: 800; color: #245; } #panel .ptab.on { background: #ffd23f; }
+  #panel .pbody { padding: 10px 14px 16px; overflow-y: auto; -webkit-overflow-scrolling: touch; flex: 1; }
+  #panel h4 { margin: 8px 0 6px; color: #245; font-size: 18px; }
+  #panel .grid2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 10px; }
+  #panel .sw { height: 66px; border-radius: 18px; border: 4px solid #fff; box-shadow: 0 4px 0 rgba(0,0,0,.25), 0 0 0 2px #ccd; font-size: 22px; font-family: inherit; color: #fff; }
+  #panel .sw.sel { outline: 5px solid #ff2e8a; } #panel .sw.lock { opacity: .55; } #panel small { font-size: 12px; font-weight: 800; }
+  #panel .chp { min-height: 66px; border-radius: 18px; border: 4px solid #fff; background: #ffb300; color: #fff; font-size: 17px; font-weight: 800; box-shadow: 0 4px 0 rgba(0,0,0,.25); font-family: inherit; }
+  #panel .chp.sel { outline: 5px solid #ff2e8a; background: #00c853; } #panel .chp.lock { opacity: .55; background: #999; }
+  #panel .pbody, #panel { touch-action: pan-y; }
+  #panel .phint { margin: 12px 0 0; font-size: 14px; color: #567; }
+  #btnMute { position: fixed; top: calc(10px + var(--safe-t)); right: calc(16px + var(--safe-r)); width: 64px; height: 64px;
+             font-size: 30px; background: #2d9cff; }
+  #btnPause { position: fixed; top: calc(10px + var(--safe-t)); right: calc(92px + var(--safe-r)); width: 64px; height: 64px; font-size: 28px; background: #a855f7; }
+  #mline { position: fixed; top: calc(10px + var(--safe-t)); left: 50%; transform: translateX(-50%); max-width: calc(100vw - 480px); min-width: 200px; text-align: center; color: #fff; font-size: 18px; font-weight: 800; padding: 6px 16px; border-radius: 22px; background: rgba(45,107,214,.92); border: 3px solid #fff; pointer-events: none; display: none; }
+  body.nohud #hud, body.nohud .pill, body.nohud #minimap, body.nohud #joy, body.nohud #buttons, body.nohud #btnMute, body.nohud #btnPause, body.nohud #mline, body.nohud #hint { display: none !important; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="look"></div>
+<div id="hud"><span id="hudCoins">🪙 0</span> <span id="hudStars">⭐ 0</span></div>
+<div id="btnSwitch" class="pill">⇄ <span id="swName">Jugadora 2</span></div>
+<div id="btnLook" class="pill">👗 Personalizar</div>
+<canvas id="minimap" width="248" height="248"></canvas>
+<div id="dialog"></div>
+<div id="panel"></div>
+<div id="joy"><div class="knob"></div></div>
+<div id="buttons">
+  <div class="btn" id="btnPet">🐶</div>
+  <div class="btn" id="btnAct">✋</div>
+  <div class="btn" id="btnJump">⬆️</div>
+</div>
+<div id="btnMute" class="btn">🔊</div>
+<div id="btnPause" class="btn">⏸</div>
+<div id="mline"></div>
+<div id="hint"></div>
+<div id="msg"></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
