@@ -68,22 +68,29 @@ export const sfx = {
   },
   oops() { tone(392, 0.16, { type: 'triangle', vol: 0.18, slideTo: 330 }); tone(330, 0.22, { type: 'triangle', vol: 0.15, slideTo: 262, delay: 0.14 }); },
   ding() { tone(784, 0.5, { type: 'sine', vol: 0.2 }); tone(1175, 0.7, { type: 'sine', vol: 0.12, delay: 0.08 }); },
+  bombo() { tone(95, 0.22, { type: 'sine', vol: 0.55, slideTo: 48 }); noise(0.06, { vol: 0.12, hp: 700 }); },
+  redoble() { [0, 0.09, 0.18, 0.27, 0.36].forEach((d) => { tone(110, 0.1, { type: 'sine', vol: 0.4, slideTo: 60, delay: d }); noise(0.04, { vol: 0.08, hp: 900, delay: d }); }); tone(80, 0.35, { type: 'sine', vol: 0.6, slideTo: 40, delay: 0.5 }); },
+  boing() { tone(220, 0.25, { type: 'triangle', vol: 0.2, slideTo: 660 }); },
   fanfare() { [67, 71, 74, 79].forEach((m, i) => tone(hz(m), 0.28, { type: 'square', vol: 0.1, delay: i * 0.09 })); },
 };
 
-// ---------- Polka tex-mex original: 2/4, sol mayor, 8 compases ----------
-const CHORDS = {
-  G: { bass: [43, 50], stab: [55, 59, 62] },
-  D: { bass: [38, 45], stab: [57, 62, 66] },
-  C: { bass: [36, 43], stab: [55, 60, 64] },
+// ---------- Música original: polka tex-mex (2/4) y cueca chilena (6/8) ----------
+const STYLES = {
+  polka: {
+    eighth: 0.19, per: 4, bars: 8,
+    chords: { G: { bass: [43, 50], stab: [55, 59, 62] }, D: { bass: [38, 45], stab: [57, 62, 66] }, C: { bass: [36, 43], stab: [55, 60, 64] } },
+    prog: ['G', 'G', 'D', 'D', 'G', 'C', 'D', 'G'],
+    melody: [[74, 71, 67, 71], [74, 79, 76, 74], [78, 81, 78, 74], [81, 78, 76, 74], [71, 74, 79, 74], [72, 76, 79, 76], [78, 74, 69, 74], [74, 71, 67, null]],
+  },
+  // Cueca original en re mayor (6/8): guitarra rasgueada, bajo, bombo y palmas. No copia ninguna canción existente.
+  cueca: {
+    eighth: 0.165, per: 6, bars: 8,
+    chords: { D: { bass: [38, 45], stab: [62, 66, 69] }, A: { bass: [33, 40], stab: [61, 64, 69] }, G: { bass: [43, 50], stab: [62, 67, 71] } },
+    prog: ['D', 'D', 'A', 'A', 'D', 'G', 'A', 'D'],
+    melody: [[78, 76, 74, 76, 74, 69], [74, 76, 78, 81, 78, null], [73, 76, 81, 78, 76, 73], [76, 73, 69, 73, null, null], [74, 78, 81, 78, 74, 69], [71, 74, 79, 78, 74, 71], [73, 76, 78, 76, 73, 69], [74, 69, 66, 62, null, null]],
+  },
 };
-const PROG = ['G', 'G', 'D', 'D', 'G', 'C', 'D', 'G'];
-const MELODY = [
-  [74, 71, 67, 71], [74, 79, 76, 74], [78, 81, 78, 74], [81, 78, 76, 74],
-  [71, 74, 79, 74], [72, 76, 79, 76], [78, 74, 69, 74], [74, 71, 67, null],
-];
-const EIGHTH = 0.19; // segundos por corchea (~158 corcheas/min: polka alegre)
-
+let style = STYLES.polka, styleName = 'polka';
 let timer = null, nextT = 0, step = 0, loopsLeft = 0, playing = false;
 let accordionGain = null;
 
@@ -102,16 +109,22 @@ function accordion(m, t, dur) {
 }
 
 function scheduleStep(t) {
-  const bar = Math.floor(step / 4) % 8, beat = step % 4;
-  const ch = CHORDS[PROG[bar]];
-  if (beat === 0) tone(hz(ch.bass[0]), EIGHTH * 1.6, { type: 'triangle', vol: 0.45, delay: t - ctx.currentTime, bus: musBus });
-  if (beat === 2) tone(hz(ch.bass[1]), EIGHTH * 1.6, { type: 'triangle', vol: 0.4, delay: t - ctx.currentTime, bus: musBus });
-  if (beat === 1 || beat === 3) ch.stab.forEach((m) => tone(hz(m), EIGHTH * 0.8, { type: 'square', vol: 0.05, delay: t - ctx.currentTime, bus: musBus }));
-  noise(0.04, { vol: beat % 2 ? 0.06 : 0.035, hp: 6000, delay: t - ctx.currentTime, bus: musBus }); // maracas
-  const mel = MELODY[bar][beat];
-  if (mel != null) accordion(mel, t, EIGHTH * 0.95);
+  const E = style.eighth, per = style.per, bar = Math.floor(step / per) % style.bars, beat = step % per, d = t - ctx.currentTime;
+  const ch = style.chords[style.prog[bar]];
+  if (styleName === 'cueca') {
+    if (beat === 0 || beat === 3) { tone(hz(ch.bass[beat === 0 ? 0 : 1]), E * 2.2, { type: 'triangle', vol: 0.45, delay: d, bus: musBus }); tone(70, 0.16, { type: 'sine', vol: 0.5, slideTo: 45, delay: d, bus: musBus }); } // bajo + bombo
+    if (beat === 1 || beat === 2 || beat === 4 || beat === 5) ch.stab.forEach((m, i) => tone(hz(m), E * 0.7, { type: 'triangle', vol: 0.07, delay: d + i * 0.012, bus: musBus })); // guitarra rasgueada
+    if (beat === 2 || beat === 5) noise(0.05, { vol: 0.09, hp: 2500, delay: d, bus: musBus }); // palmas
+  } else {
+    if (beat === 0) tone(hz(ch.bass[0]), E * 1.6, { type: 'triangle', vol: 0.45, delay: d, bus: musBus });
+    if (beat === 2) tone(hz(ch.bass[1]), E * 1.6, { type: 'triangle', vol: 0.4, delay: d, bus: musBus });
+    if (beat === 1 || beat === 3) ch.stab.forEach((m) => tone(hz(m), E * 0.8, { type: 'square', vol: 0.05, delay: d, bus: musBus }));
+    noise(0.04, { vol: beat % 2 ? 0.06 : 0.035, hp: 6000, delay: d, bus: musBus }); // maracas
+  }
+  const mel = style.melody[bar][beat];
+  if (mel != null) accordion(mel, t, E * 0.95);
   step++;
-  if (step % 32 === 0) {
+  if (step % (per * style.bars) === 0) {
     loopsLeft--;
     if (loopsLeft <= 0) { stopMusic(true); }
   }
@@ -119,14 +132,15 @@ function scheduleStep(t) {
 
 function tick() {
   if (!playing) return;
-  while (nextT < ctx.currentTime + 0.25) { scheduleStep(nextT); nextT += EIGHTH; if (!playing) break; }
+  while (nextT < ctx.currentTime + 0.25) { scheduleStep(nextT); nextT += style.eighth; if (!playing) break; }
 }
 
-/** Empieza la música. loops = veces que repite la melodía (Infinity = hasta apagarla). */
-export function startMusic(loops = 3) {
+/** Empieza la música. loops = veces que repite la melodía (Infinity = hasta apagarla). kind: 'polka' o 'cueca'. */
+export function startMusic(loops = 3, kind = 'polka') {
   const c = ensure(); if (!c) return;
   loopsLeft = loops;
   if (playing) return;
+  styleName = STYLES[kind] ? kind : 'polka'; style = STYLES[styleName];
   accordionGain = c.createGain(); accordionGain.connect(musBus);
   musBus.gain.cancelScheduledValues(c.currentTime); musBus.gain.setValueAtTime(0.35, c.currentTime);
   playing = true; step = 0; nextT = c.currentTime + 0.05;
@@ -144,7 +158,7 @@ export function stopMusic(fade = false) {
 
 export const isMusicPlaying = () => playing;
 
-export function toggleMusic() { if (playing) { stopMusic(); return false; } startMusic(Infinity); return true; }
+export function toggleMusic(kind = 'polka') { if (playing) { stopMusic(); return false; } startMusic(Infinity, kind); return true; }
 
 export function setMuted(m) {
   muted = m;

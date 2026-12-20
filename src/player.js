@@ -33,6 +33,7 @@ export class Player {
     const dx = rx * ix + fx * -iy, dz = rz * ix + fz * -iy;
 
     this.speed01 += (mag - this.speed01) * Math.min(1, dt * 12);
+    const px0 = this.pos.x, pz0 = this.pos.z;
     this.pos.x += dx * GAME.walkSpeed * dt;
     this.pos.z += dz * GAME.walkSpeed * dt;
 
@@ -43,7 +44,8 @@ export class Player {
     }
 
     // Salto, gravedad y suelo (los puentes suben y bajan)
-    const gy = this.world.heightAt(this.pos.x, this.pos.z);
+    let gy = this.world.heightAt(this.pos.x, this.pos.z);
+    if (gy - this.pos.y > 0.7) { this.pos.x = px0; this.pos.z = pz0; gy = this.world.heightAt(px0, pz0); } // un escalón muy alto: hay que saltar
     if (input.jumpPressed && this.onGround) { this.vy = GAME.jumpSpeed; this.onGround = false; sfx.jump(); }
     if (this.onGround && this.vy <= 0 && this.pos.y - gy < 0.45) {
       this.pos.y = gy;                                   // pegada al suelo, también en cuestas

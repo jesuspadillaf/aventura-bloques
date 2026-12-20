@@ -45,13 +45,13 @@ export function flower(ctx, x, z) {
   S.add(0.3, 0.12, 0.3, col, x, 0.5, z, { cast: false }); S.add(0.12, 0.14, 0.12, COLORS.yellow, x, 0.56, z, { cast: false });
 }
 
-function lamp(ctx, x, z) {
+export function lamp(ctx, x, z) {
   const { S, G, solid } = ctx;
   S.add(0.2, 3.2, 0.2, 0x40506a, x, 1.6, z); S.add(0.7, 0.15, 0.7, 0x40506a, x, 3.25, z);
   G.add(0.5, 0.5, 0.5, 0xfff2a0, x, 3.6, z); solid(x, z, 0.4, 0.4, 99);
 }
 
-function bench(ctx, x, z, rot = 0, col = 0xffb300) {
+export function bench(ctx, x, z, rot = 0, col = 0xffb300) {
   const { S, solid } = ctx;
   const c = Math.cos(rot), s = Math.sin(rot);
   S.add(2.2, 0.16, 0.7, col, x, 0.55, z, { ry: rot }); S.add(2.2, 0.6, 0.14, col, x - s * 0.3, 0.95, z - c * 0.3, { ry: rot });
@@ -59,7 +59,7 @@ function bench(ctx, x, z, rot = 0, col = 0xffb300) {
   const along = Math.abs(c) > 0.5; solid(x, z, along ? 2.2 : 0.8, along ? 0.8 : 2.2, 0.6);
 }
 
-function umbrellaTable(ctx, x, z, col) {
+export function umbrellaTable(ctx, x, z, col) {
   const { S, solid } = ctx;
   S.add(1.5, 0.12, 1.5, 0xffffff, x, 1.0, z); S.add(0.2, 1.0, 0.2, 0x40506a, x, 0.5, z);
   S.add(0.12, 3.0, 0.12, 0xffffff, x, 1.5, z);

@@ -3,14 +3,14 @@ const KEY = 'jf-save-v1';
 
 function newProfile(id, level) {
   return { id, level, lang: 'es', coins: 0, stars: 0, look: {}, skills: {}, stickers: [], owned: [], decor: [], dogItem: 'none',
-    mis: { done: {}, started: {}, prog: {} }, zonesSeen: [], bought: 0, firstTries: 0 };
+    mis: { done: {}, started: {}, prog: {} }, mis2: { done: {}, started: {}, prog: {} }, zonesSeen: [], bought: 0, firstTries: 0 };
 }
 function defaults() {
   return {
     version: 2,
     settings: {
       title: 'Aventura en Bloques',
-      names: { p1: 'Jugadora 1', p2: 'Jugadora 2', sister: 'Hermana', mom: 'Mamá', dad: 'Papá', dog: 'Perrito' },
+      names: { p1: 'Jugadora 1', p2: 'Jugadora 2', sister: 'Hermana', mom: 'Mamá', dad: 'Papá', dog: 'Perrito', abuela: 'Abuela', abuelo: 'Abuelo', tia: 'Tía', tia2: 'Tía menor' },
       setupDone: false,
     },
     active: 0,
@@ -33,6 +33,7 @@ export function load() {
         const base = newProfile(d.profiles[i].id, d.profiles[i].level);
         d.profiles[i] = Object.assign(base, p);
         d.profiles[i].mis = Object.assign({ done: {}, started: {}, prog: {} }, p.mis || {});
+        d.profiles[i].mis2 = Object.assign({ done: {}, started: {}, prog: {} }, p.mis2 || {});
       });
     }
   } catch (e) { /* guardado dañado: se empieza de cero */ }

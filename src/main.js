@@ -5,6 +5,8 @@ import { load, save, profileName } from './save.js';
 import { createTouchControls } from './controls/touch.js';
 import { createKeyboardControls } from './controls/keyboard.js';
 import { build as buildSanAntonio } from './world/sanantonio.js';
+import { build as buildSantiago } from './world/santiago.js';
+import { createMissions as createSantiagoMissions } from './santiagoMissions.js';
 import { Player } from './player.js';
 import { FollowCamera } from './camera.js';
 import { Dog } from './characters/dog.js';
@@ -19,6 +21,9 @@ import { applyDecor } from './decor.js';
 import { showDiploma } from './diploma.js';
 import { setRewardHook, giveSticker } from './play.js';
 
+const SANTIAGO = new URLSearchParams(location.search).get('mundo') === 'santiago';
+const MUNDO = SANTIAGO ? 'santiago' : 'sanantonio';
+const MUSIC = SANTIAGO ? 'cueca' : 'polka';
 const data = load();
 const input = {
   moveX: 0, moveY: 0, keyX: 0, keyY: 0, keyLook: 0, touchMag: 0,
@@ -40,20 +45,30 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 500);
 
-const world = buildSanAntonio(scene);
+const world = SANTIAGO ? buildSantiago(scene) : buildSanAntonio(scene);
 const player = new Player(scene, world, activeP().look);
 player.pos.set(world.spawn.x, 0, world.spawn.z);
 const cam = new FollowCamera(camera, world.colliders);
 cam.yaw = 0.5;
 
 // ---- Personajes del mundo
-const npcs = ['mom', 'dad', 'sister'].map((k) => new Npc(scene, k, N()[k], 0, -8, 0));
+const npcs = (SANTIAGO ? ['mom', 'dad', 'sister', 'abuela', 'abuelo', 'tia', 'tia2'] : ['mom', 'dad', 'sister']).map((k) => new Npc(scene, k, N()[k], 0, -8, 0));
 npcs.forEach((n) => { n.col = { minX: 0, maxX: 0, minZ: 0, maxZ: 0, h: 99 }; world.colliders.push(n.col); });
-const SAY = {
+const SAY_SA = {
   mom: (me) => [`¡Hola, ${me}! Hoy hace un día precioso en San Antonio.`, `¿Ya le diste de comer a ${N().dog}?`],
   dad: (me) => [`¡Hola, ${me}! Recuerda cruzar los puentes con cuidado.`, 'Las raspas del puesto están riquísimas.'],
   sister: (me) => [`¡Hola, ${me}! Me encanta tu look.`, 'Pásate por el parque, ¡hay un tobogán genial!'],
 };
+const SAY_SCL = {
+  mom: (me) => [`¡Hola, ${me}! Santiago es enorme: mira la cordillera nevada al fondo.`, 'Prende la radio para escuchar cueca.'],
+  dad: (me) => [`¡Hola, ${me}! Fíjate en las dos torres altas: la Entel y la Costanera.`, 'Cruza los puentes con cuidado.'],
+  sister: (me) => [`¡Hola, ${me}! En el Parque Bustamante hay toboganes y columpios.`, 'Sube a los cubos de colores, ¡hay que saltar!'],
+  abuela: (me) => [`¡Hola, ${me}! Las flores de Barrio Italia son las más lindas.`],
+  abuelo: (me) => [`¡Hola, ${me}! La bandera de La Moneda se ve desde lejos.`],
+  tia: (me) => [`¡Hola, ${me}! Lastarria es mi barrio favorito.`],
+  tia2: (me) => [`¡Hola, ${me}! Desde el tobogán se ve todo Santiago.`],
+};
+const SAY = SANTIAGO ? SAY_SCL : SAY_SA;
 
 // ---- El perrito
 const dog = new Dog(scene, world, activeP().dogItem || 'none');
@@ -92,7 +107,7 @@ function applyNames() {
 }
 
 // ---- Misiones
-const missions = createMissions({
+const missions = (SANTIAGO ? createSantiagoMissions : createMissions)({
   scene, world, player, dog, npcs, cam,
   profile: activeP, names: N, playerName: () => profileName(data.active),
   lock, isBusy: isFrozen,
@@ -100,7 +115,7 @@ const missions = createMissions({
   onLine: (t) => { const l = $('mline'); l.textContent = t; l.style.display = t && started ? 'block' : 'none'; },
   hideUi: (b) => document.body.classList.toggle('nohud', b),
   capture: () => new Promise((res) => { wantShot = res; }),
-  diploma: () => showDiploma(profileName(data.active), activeP()),
+  diploma: () => showDiploma(profileName(data.active), activeP(), MUNDO),
   photoScreen: (img) => new Promise((res) => {
     const s = openSheet('📸 ¡Foto de familia!', `<div style="text-align:center"><img class="photo" src="${img}" alt="Foto de familia">
       <div class="row" style="justify-content:center;margin-top:10px"><button class="mbtn b" id="sh">📤 Compartir / Guardar</button><button class="mbtn g" id="ok">✔ Seguir</button></div></div>`, { closable: false });
@@ -146,7 +161,7 @@ tap($('btnPause'), () => {
   openPause({
     data, profile: activeP, onClose: () => { modalN--; },
     onNames: applyNames, onMute: syncMute,
-    diploma: () => showDiploma(profileName(data.active), activeP()),
+    diploma: () => showDiploma(profileName(data.active), activeP(), MUNDO), world: MUNDO,
     onReset: () => { loadProfileWorld(); showMsg('🔄 Progreso reiniciado'); missions.autoOffer(); },
   });
 });
@@ -164,6 +179,7 @@ resize();
 function nearestInteractable() {
   const p = player.pos; let best = null, bd = 1e9;
   const consider = (it) => { const d = Math.hypot(p.x - it.x, p.z - it.z); if (d < it.r && d < bd) { bd = d; best = it; } };
+  if (world.riding) return world.rideExit;
   const mi = missions.interactables();
   if (missions.boating) { mi.forEach(consider); return best; }
   for (const it of world.interact) consider(it);
@@ -180,7 +196,7 @@ function labelOf(it) {
 async function act(it) {
   if (!it) { sfx.pop(); return; }
   if (it.run) { await it.run(); return; }
-  if (it.id === 'radio') { const on = toggleMusic(); showMsg(on ? '🎶 ¡Música de la fiesta!' : '🔇 Radio apagada'); }
+  if (it.id === 'radio') { const on = toggleMusic(MUSIC); showMsg(on ? (SANTIAGO ? '🥁 ¡Cueca chilena!' : '🎶 ¡Música de la fiesta!') : '🔇 Radio apagada'); }
   else if (it.id === 'shop') {
     modalN++; sfx.ding();
     openShop({ profile: activeP, onClose: () => { modalN--; refreshHud(); }, onBought: () => { refreshHud(); applyDecor(scene, world, activeP(), decorStore); } });
@@ -193,7 +209,7 @@ async function act(it) {
 }
 
 // ---- Avisos de zona y música de la plaza
-const zoneOrder = ['casa', 'mision', 'plaza', 'parque', 'torre', 'rio'].map((id) => world.zones.find((z) => z.id === id));
+const zoneOrder = world.zones;
 let curZone = null, wasInPorch = false, lastParty = -1e9, zoneAt0 = 0;
 function zoneAt(p) { return zoneOrder.find((z) => p.x > z.rect[0] && p.x < z.rect[2] && p.z > z.rect[1] && p.z < z.rect[3]) || null; }
 
@@ -205,7 +221,7 @@ async function begin() {
   const l = $('mline'); l.style.display = l.textContent ? 'block' : 'none';
   missions.autoOffer();
 }
-showStart(data, { onPlay: begin, onNames: async () => { await openNames(data); applyNames(); } });
+showStart(data, { world: MUNDO, onPlay: begin, onNames: async () => { await openNames(data); applyNames(); } });
 
 let last = performance.now(), sniffMsgAt = 0;
 function frame() {
@@ -217,7 +233,9 @@ function frame() {
   const frozen = isFrozen();
   if (!started) cam.yaw += dt * 0.12;
   if (missions.boating) { if (!frozen) missions.drive(dt, input, cam.yaw); }
-  else {
+  else if (world.riding) {
+    player.facing = world.riding.facing; player.model.position.copy(player.pos); player.model.rotation.y = player.facing; player.anim(dt, 0, true);
+  } else {
     const live = frozen ? Object.assign({}, input, { moveX: 0, moveY: 0, keyX: 0, keyY: 0, jumpPressed: false }) : input;
     player.update(dt, live, cam.yaw);
   }
@@ -225,7 +243,7 @@ function frame() {
   world.update(dt, player.pos);
 
   dog.update(dt, player, world.hidden);
-  npcs.forEach((n) => { n.update(dt, player); n.label.position.y = 3.2 * n.look.height * 0.95; n.label.visible = Math.hypot(player.pos.x - n.pos.x, player.pos.z - n.pos.z) < 9; });
+  npcs.forEach((n) => { n.update(dt, player); n.label.position.y = (n.baseY || 0) + 3.2 * n.look.height * 0.95; n.label.visible = Math.hypot(player.pos.x - n.pos.x, player.pos.z - n.pos.z) < 9; });
   missions.update(dt, now);
 
   world.sun.position.set(player.pos.x + 14, 24, player.pos.z + 10);
@@ -259,7 +277,7 @@ function frame() {
       curZone = z;
       if (z && now - zoneAt0 > 1500) showMsg(z.icon + ' ' + z.name, 2200);
       if (z) giveSticker(activeP(), 'z_' + z.id);
-      if (z && z.id === 'plaza' && now - lastParty > 90000 && !isMusicPlaying()) { lastParty = now; startMusic(2); }
+      if (z && z.id === 'plaza' && now - lastParty > 90000 && !isMusicPlaying()) { lastParty = now; startMusic(2, MUSIC); }
     }
     const p = world.porch, inPorch = player.pos.x > p.minX && player.pos.x < p.maxX && player.pos.z > p.minZ && player.pos.z < p.maxZ;
     if (inPorch && !wasInPorch && now - lastParty > 60000 && !isMusicPlaying()) { lastParty = now; startMusic(2); showMsg('🎶 ¡Llegó la fiesta!'); }

@@ -50,8 +50,11 @@ export function createMinimap(world, size = 124) {
   const base = document.createElement('canvas'); base.width = base.height = W; const b = base.getContext('2d');
   b.fillStyle = '#19c3ff'; b.fillRect(0, 0, W, W);
   b.fillStyle = '#35e05a'; b.fillRect(2 * k, 2 * k, W - 4 * k, W - 4 * k);
-  b.fillStyle = '#19c3ff'; b.fillRect(0, (34 - 4 + off) * k, W, 8 * k);                    // canal
-  b.fillStyle = '#ffe8a8'; b.fillRect(0, (26 + off) * k, W, 4 * k); b.fillRect(0, (38 + off) * k, W, 4 * k);
+  if (world.paintMinimap) world.paintMinimap(b, W, k, off);
+  else {
+    b.fillStyle = '#19c3ff'; b.fillRect(0, (34 - 4 + off) * k, W, 8 * k);                    // canal
+    b.fillStyle = '#ffe8a8'; b.fillRect(0, (26 + off) * k, W, 4 * k); b.fillRect(0, (38 + off) * k, W, 4 * k);
+  }
   for (const z of world.zones) {
     const [x0, z0, x1, z1] = z.rect; b.globalAlpha = 0.85; b.fillStyle = z.color;
     b.fillRect((x0 + off) * k, (z0 + off) * k, (x1 - x0) * k, (z1 - z0) * k); b.globalAlpha = 1;

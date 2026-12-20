@@ -22,6 +22,10 @@ export function makeLabel(text, color = '#ff4fa3') {
 }
 
 export const NPC_LOOKS = {
+  abuela: { hair: 0xe9e6f2, hairStyle: 'mono', shirt: 0xa855f7, bottom: 0xff4fa3, dress: true, skin: 0xf2b38a, accessory: 'gafas', height: 1.0, label: '#a855f7' },
+  abuelo: { hair: 0xd5d5de, hairStyle: 'corto', shirt: 0x00a86b, bottom: 0x5a4636, skin: 0xe0a47a, accessory: 'gorra', accColor: 0x2d6bd6, height: 1.04, label: '#00a86b' },
+  tia: { hair: 0x1c1410, hairStyle: 'largo', shirt: 0xff4fa3, bottom: 0x2d9cff, skin: 0xe8aa80, accessory: 'corona', height: 1.12, label: '#e91e8c' },
+  tia2: { hair: 0xff3b2f, hairStyle: 'corto', shirt: 0x19d3e8, bottom: 0xffffff, skin: 0xf6c3a0, accessory: 'none', height: 1.06, label: '#ff3b2f' },
   mom: { hair: 0x3a2418, hairStyle: 'largo', shirt: 0xff7a3d, bottom: 0xa855f7, dress: true, skin: 0xf2b38a, accessory: 'corona', height: 1.1, label: '#a855f7' },
   dad: { hair: 0x2a1c14, hairStyle: 'corto', shirt: 0x2d9cff, bottom: 0x1f7a4a, beard: true, skin: 0xe0a47a, accessory: 'gorra', accColor: 0xff3b3b, height: 1.18, label: '#2d9cff' },
   sister: { hair: 0x5a3320, hairStyle: 'cola', shirt: 0xffd23f, bottom: 0xff4fa3, skin: 0xf2b38a, accessory: 'lazo', height: 1.05, label: '#00c853' },
@@ -48,7 +52,7 @@ export class Npc {
       const t = Math.atan2(dx, dz); let d = t - this.facing; d = Math.atan2(Math.sin(d), Math.cos(d)); this.facing += d * Math.min(1, dt * 6);
     }
     this.model.rotation.y = this.facing;
-    this.model.position.y = Math.sin(this.t * 2.2) * 0.02;
+    this.model.position.y = (this.baseY || 0) + Math.sin(this.t * 2.2) * 0.02;
     this.anim(dt, 0, false);
   }
 }
