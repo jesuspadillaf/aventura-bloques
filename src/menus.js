@@ -1,6 +1,6 @@
 // Menús: pantalla de inicio, nombres, pausa, álbum, panel de padres y tienda.
 import { openSheet, ask, tell, injectModalCss } from './modal.js';
-import { save, profileName, resetProfile } from './save.js';
+import { save, profileName, resetProfile, addPlayer, removePlayer, MAX_PLAYERS } from './save.js';
 import { allMissionsDone } from './diploma.js';
 import { STICKERS } from './content/stickers.js';
 import { SKILLS, skillsFor, skillState, accuracy } from './learning/engine.js';
@@ -15,17 +15,21 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 
 // ---------- inicio ----------
-export function showStart(data, { onPlay, onNames, world = 'sanantonio' }) {
+export function showStart(data, { onPlay, onNames, onPlayers, world = 'sanantonio' }) {
   injectModalCss();
   const el = document.createElement('div'); el.className = 'sheet'; el.style.background = 'linear-gradient(180deg,rgba(60,190,255,.55),rgba(255,230,160,.45))';
   el.innerHTML = `<div style="text-align:center"><h1 class="titlebig">${esc(data.settings.title)}</h1>
     <div class="row" style="justify-content:center"><button class="mbtn g" id="play" style="font-size:36px;min-width:260px;min-height:92px">▶ Jugar</button>
     <button class="mbtn b" id="cfg" style="min-height:92px">⚙️ Ajustes</button>
-    <button class="mbtn y" id="wld" style="min-height:92px">🌎 Mundos</button></div></div>`;
+    <button class="mbtn y" id="wld" style="min-height:92px">🌎 Mundos</button></div>
+    <div class="row" style="justify-content:center;margin-top:10px"><button class="mbtn p" id="who" style="min-height:64px"></button></div></div>`;
+  const who = el.querySelector('#who'), showWho = () => { who.textContent = '🧑 Juega: ' + profileName(data.active) + ' · Cambiar'; };
+  showWho();
   document.body.appendChild(el);
-  el.querySelector('#play').onclick = () => { el.remove(); onPlay(); };
+  el.querySelector('#play').onclick = async () => { if (data.profiles.length > 1) { const i = await onPlayers(); if (i === null) { showWho(); return; } } el.remove(); onPlay(); };
+  who.onclick = async () => { await onPlayers(); showWho(); };
   el.querySelector('#wld').onclick = () => openWorlds(data, world);
-  el.querySelector('#cfg').onclick = async () => { await onNames(); el.querySelector('.titlebig').textContent = data.settings.title; };
+  el.querySelector('#cfg').onclick = async () => { await onNames(); el.querySelector('.titlebig').textContent = data.settings.title; showWho(); };
   return el;
 }
 
@@ -43,32 +47,84 @@ export function openWorlds(data, current) {
   if (u) u.onclick = async () => { if (await adultGate()) { data.settings.santiagoOpen = true; save(); s.close(); openWorlds(data, current); } };
 }
 
+// ---------- jugadores ----------
+const levelTxt = (l) => (l === 'B' ? 'B · 11 años' : 'A · 7 años');
+const langTxt = (l) => ({ es: 'Español', en: 'English', bi: 'Bilingüe' }[l] || 'Español');
+/** Pantalla «¿Quién juega?». Devuelve el número del jugador elegido, o null si se cierra sin elegir. */
+export function openPlayers(data, { title = '👥 ¿Quién juega?' } = {}) {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (v) => { if (done) return; done = true; resolve(v); };
+    const s = openSheet(title, '', { onClose: () => finish(null) });
+    const list = () => {
+      s.body.innerHTML = `<div class="sgrid">${data.profiles.map((p, i) => `<button class="mbtn ${i === data.active ? 'g' : 'b'}" data-i="${i}" style="min-height:96px;flex-direction:column"><span style="font-size:30px">🧑 ${esc(profileName(i))}</span><small>${levelTxt(p.level)} · 🪙 ${p.coins || 0} · ⭐ ${p.stars || 0}</small></button>`).join('')}</div>
+        <div class="row" style="margin-top:12px">${data.profiles.length < MAX_PLAYERS ? '<button class="mbtn y" id="new">➕ Nuevo jugador</button>' : '<small>Ya hay muchos jugadores.</small>'}</div>`;
+      s.body.querySelectorAll('[data-i]').forEach((b) => { b.onclick = () => { sfx.pop(); finish(+b.dataset.i); s.el.remove(); }; });
+      const nw = s.body.querySelector('#new'); if (nw) nw.onclick = form;
+    };
+    const form = () => {
+      let level = 'A', lang = 'es';
+      s.body.innerHTML = `<label class="lab">¿Cómo te llamas?</label><input class="sin" id="nm" maxlength="20" placeholder="Tu nombre" autocomplete="off">
+        <label class="lab">Nivel de los retos</label><div class="row"><button class="mbtn b" data-lv="A">A · 7 años</button><button class="mbtn b" data-lv="B">B · 11 años</button></div>
+        <label class="lab">Idioma</label><div class="row"><button class="mbtn p" data-lg="es">Español</button><button class="mbtn p" data-lg="en">English</button><button class="mbtn p" data-lg="bi">Bilingüe</button></div>
+        <div class="row" style="margin-top:14px"><button class="mbtn gray" id="no">← Volver</button><button class="mbtn g" id="ok">✔ Crear</button></div>`;
+      const sync = () => { s.body.querySelectorAll('[data-lv]').forEach((b) => b.classList.toggle('sel', b.dataset.lv === level)); s.body.querySelectorAll('[data-lg]').forEach((b) => b.classList.toggle('sel', b.dataset.lg === lang)); };
+      s.body.querySelectorAll('[data-lv]').forEach((b) => { b.onclick = () => { level = b.dataset.lv; sfx.pop(); sync(); }; });
+      s.body.querySelectorAll('[data-lg]').forEach((b) => { b.onclick = () => { lang = b.dataset.lg; sfx.pop(); sync(); }; });
+      sync();
+      s.body.querySelector('#no').onclick = list;
+      s.body.querySelector('#ok').onclick = () => {
+        const name = s.body.querySelector('#nm').value.trim();
+        if (!name) { sfx.oops(); s.body.querySelector('#nm').focus(); return; }
+        const i = addPlayer(name, level, lang); if (i < 0) { sfx.oops(); return; }
+        sfx.fanfare(); finish(i); s.el.remove();
+      };
+    };
+    list();
+  });
+}
+
 // ---------- nombres y ajustes ----------
 export function openNames(data, { firstRun = false } = {}) {
   return new Promise((resolve) => {
     const S = data.settings, N = S.names;
-    const F = [['title', 'Título del juego', S], ['p1', 'Jugadora 1', N], ['p2', 'Jugadora 2', N], ['sister', 'Hermana mayor', N], ['mom', 'Mamá', N], ['dad', 'Papá', N], ['abuela', 'Abuela', N], ['abuelo', 'Abuelo', N], ['tia', 'Tía', N], ['tia2', 'Tía menor', N], ['dog', 'Perrito', N]];
-    const chips = (i) => `<div class="row" data-p="${i}"><button class="mbtn b" data-lv="A">A · 7 años</button><button class="mbtn b" data-lv="B">B · 11 años</button>
-      <button class="mbtn p" data-lg="es">Español</button><button class="mbtn p" data-lg="en">English</button><button class="mbtn p" data-lg="bi">Bilingüe</button></div>`;
-    const s = openSheet(firstRun ? '¡Bienvenidos! Cuéntanos quiénes juegan' : '⚙️ Ajustes', `
-      <p style="margin:0 0 6px;font-size:16px;color:#567">Los nombres solo se guardan en este dispositivo.</p>
-      ${F.map(([k, label, o]) => `<label class="lab">${label}</label><input class="sin" data-k="${k}" maxlength="20" value="${esc(o[k] || '')}">`).join('')}
-      <label class="lab">Nivel e idioma de los retos de Jugadora 1</label>${chips(0)}
-      <label class="lab">Nivel e idioma de los retos de Jugadora 2</label>${chips(1)}
-      <div class="row" style="margin-top:14px"><button class="mbtn g" id="ok">✔ Guardar</button></div>`, { closable: !firstRun, onClose: () => resolve() });
-    const refresh = () => s.body.querySelectorAll('[data-p]').forEach((row) => {
-      const p = data.profiles[+row.dataset.p];
-      row.querySelectorAll('[data-lv]').forEach((b) => b.classList.toggle('sel', b.dataset.lv === p.level));
-      row.querySelectorAll('[data-lg]').forEach((b) => b.classList.toggle('sel', b.dataset.lg === p.lang));
-    });
-    s.body.querySelectorAll('[data-p] button').forEach((b) => {
-      b.onclick = () => { const p = data.profiles[+b.parentElement.dataset.p]; if (b.dataset.lv) p.level = b.dataset.lv; else p.lang = b.dataset.lg; sfx.pop(); refresh(); };
-    });
-    refresh();
-    s.body.querySelector('#ok').onclick = () => {
-      s.body.querySelectorAll('.sin').forEach((i) => { const [, , o] = F.find((f) => f[0] === i.dataset.k); const v = i.value.trim().slice(0, 20); if (v) o[i.dataset.k] = v; });
-      S.setupDone = true; save(); sfx.fanfare(); s.el.remove(); resolve(true);
+    const F = [['title', 'Título del juego', S], ['sister', 'Hermana mayor', N], ['mom', 'Mamá', N], ['dad', 'Papá', N], ['abuela', 'Abuela', N], ['abuelo', 'Abuelo', N], ['tia', 'Tía', N], ['tia2', 'Tía menor', N], ['dog', 'Perrito', N]];
+    const s = openSheet(firstRun ? '¡Bienvenidos! Cuéntanos quiénes juegan' : '⚙️ Ajustes', '', { closable: !firstRun, onClose: () => resolve() });
+    const commit = () => {
+      s.body.querySelectorAll('.sin[data-k]').forEach((i) => { const [, , o] = F.find((f) => f[0] === i.dataset.k); const v = i.value.trim().slice(0, 20); if (v) o[i.dataset.k] = v; });
+      s.body.querySelectorAll('.sin[data-pn]').forEach((i) => { const v = i.value.trim().slice(0, 20); if (v) data.profiles[+i.dataset.pn].name = v; });
     };
+    const draw = () => {
+      const row = (p, i) => `<div class="prow" data-p="${i}" style="border:2px solid #cfe3ff;border-radius:14px;padding:8px;margin:6px 0"><div class="row" style="align-items:center"><input class="sin" data-pn="${i}" maxlength="20" value="${esc(p.name || '')}" style="flex:1">${data.profiles.length > 1 ? `<button class="mbtn r" data-del="${i}" aria-label="Quitar jugador">🗑</button>` : ''}</div>
+        <div class="row"><button class="mbtn b" data-lv="A">A · 7 años</button><button class="mbtn b" data-lv="B">B · 11 años</button><button class="mbtn p" data-lg="es">Español</button><button class="mbtn p" data-lg="en">English</button><button class="mbtn p" data-lg="bi">Bilingüe</button></div></div>`;
+      s.body.innerHTML = `<p style="margin:0 0 6px;font-size:16px;color:#567">Los nombres solo se guardan en este dispositivo.</p>
+        <h3>👥 Jugadores</h3>${data.profiles.map(row).join('')}
+        ${data.profiles.length < MAX_PLAYERS ? '<div class="row"><button class="mbtn y" id="add">➕ Agregar jugador</button></div>' : ''}
+        <h3>👨‍👩‍👧 Familia y juego</h3>
+        ${F.map(([k, label, o]) => `<label class="lab">${label}</label><input class="sin" data-k="${k}" maxlength="20" value="${esc(o[k] || '')}">`).join('')}
+        <div class="row" style="margin-top:14px"><button class="mbtn g" id="ok">✔ Guardar</button></div>`;
+      s.body.querySelectorAll('[data-p]').forEach((r) => {
+        const p = data.profiles[+r.dataset.p];
+        const sync = () => { r.querySelectorAll('[data-lv]').forEach((b) => b.classList.toggle('sel', b.dataset.lv === p.level)); r.querySelectorAll('[data-lg]').forEach((b) => b.classList.toggle('sel', b.dataset.lg === p.lang)); };
+        r.querySelectorAll('[data-lv],[data-lg]').forEach((b) => { b.onclick = () => { if (b.dataset.lv) p.level = b.dataset.lv; else p.lang = b.dataset.lg; sfx.pop(); sync(); }; });
+        sync();
+      });
+      s.body.querySelectorAll('[data-del]').forEach((b) => {
+        b.onclick = async () => {
+          commit(); const i = +b.dataset.del;
+          if (!(await adultGate())) return;
+          if (!(await ask(`¿Quitar a ${esc(profileName(i))} y borrar todo su avance? No se puede deshacer.`, 'Sí, quitar', 'No'))) return;
+          removePlayer(i); draw();
+        };
+      });
+      const add = s.body.querySelector('#add');
+      if (add) add.onclick = () => { commit(); if (addPlayer('') >= 0) { sfx.pop(); draw(); const ins = s.body.querySelectorAll('[data-pn]'); const last = ins[ins.length - 1]; if (last) { last.value = ''; last.placeholder = 'Nombre'; last.focus(); } } };
+      s.body.querySelector('#ok').onclick = () => {
+        commit(); data.profiles.forEach((p, i) => { if (!p.name) p.name = 'Jugador ' + (i + 1); });
+        S.setupDone = true; save(); sfx.fanfare(); s.el.remove(); resolve(true);
+      };
+    };
+    draw();
   });
 }
 
@@ -116,7 +172,7 @@ export async function openParent(data, onChange) {
       <h3>Nivel e idioma de los retos</h3>
       <div class="row"><button class="mbtn b ${p.level === 'A' ? 'sel' : ''}" data-lv="A">A · 7 años</button><button class="mbtn b ${p.level === 'B' ? 'sel' : ''}" data-lv="B">B · 11 años</button>
       ${['es', 'en', 'bi'].map((l) => `<button class="mbtn p ${p.lang === l ? 'sel' : ''}" data-lg="${l}">${{ es: 'Español', en: 'English', bi: 'Bilingüe' }[l]}</button>`).join('')}</div>
-      <h3>Resumen</h3><div>🪙 ${p.coins} · ⭐ ${p.stars} · Misiones: ${done}/6 · Calcomanías: ${p.stickers.length}/${STICKERS.length}</div>
+      <h3>Resumen</h3><div>🪙 ${p.coins} · ⭐ ${p.stars} · Misiones: ${done}/6 (San Antonio) · ${Object.keys(p.mis2 ? p.mis2.done : {}).length}/6 (Santiago) · Calcomanías: ${p.stickers.length}/${STICKERS.length}</div>
       <h3>Práctica por habilidad (nivel ${p.level})</h3>
       <table class="tbl"><tr><th>Habilidad</th><th>Grado</th><th>Retos</th><th>Aciertos al 1.er intento</th></tr>${rows}</table>
       <h3>Para repasar</h3><div>${weakNames.length ? '⚠️ ' + weakNames.join(', ') : 'Aún no hay habilidades con dificultad marcada (se muestran tras 3 retos).'}</div>
@@ -133,6 +189,7 @@ export function openPause(api) {
   const s = openSheet('⏸ Pausa', `<div class="sgrid">
     <button class="mbtn g" id="back">▶ Seguir jugando</button>
     <button class="mbtn b" id="cfg">⚙️ Ajustes</button>
+    <button class="mbtn p" id="ply">👥 Jugadores</button>
     <button class="mbtn y" id="alb">📒 Álbum</button>
     <button class="mbtn b" id="wld">🌎 Mundos</button>
     ${allMissionsDone(api.profile(), api.world || 'sanantonio') ? '<button class="mbtn y" id="dip">🎓 Mi diploma</button>' : ''}
@@ -142,6 +199,7 @@ export function openPause(api) {
   const q = (id) => s.body.querySelector('#' + id);
   q('back').onclick = () => s.close();
   q('cfg').onclick = async () => { await openNames(api.data); api.onNames(); };
+  q('ply').onclick = async () => { const i = await openPlayers(api.data); if (i !== null) { s.close(); api.onPlayer(i); } };
   q('alb').onclick = () => openAlbum(api.profile());
   q('wld').onclick = () => openWorlds(api.data, api.world || 'sanantonio');
   if (q('dip')) q('dip').onclick = () => api.diploma();
@@ -150,7 +208,7 @@ export function openPause(api) {
   q('rst').onclick = async () => {
     const nm = profileName(api.data.active);
     if (!(await ask(`¿Borrar TODO el avance de ${esc(nm)}? (misiones, monedas y calcomanías)`, 'Sí, borrar', 'No'))) return;
-    if (!(await ask('¿Segura? Esto no se puede deshacer.', 'Sí, estoy segura', 'No, cancelar'))) return;
+    if (!(await ask('¿Seguro? Esto no se puede deshacer.', 'Sí, seguro', 'No, cancelar'))) return;
     resetProfile(api.data.active); s.close(); api.onReset();
   };
 }

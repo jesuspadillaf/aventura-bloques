@@ -15,7 +15,7 @@ import { block } from './characters/voxel.js';
 import { showMsg, openDialog, isDialogOpen, advanceDialog, createMinimap, openCustomizer } from './ui.js';
 import { sfx, unlockAudio, startMusic, toggleMusic, isMusicPlaying, setMuted, isMuted } from './audio.js';
 import { createMissions } from './missions.js';
-import { showStart, openNames, openPause, openShop } from './menus.js';
+import { showStart, openNames, openPause, openShop, openPlayers } from './menus.js';
 import { openSheet } from './modal.js';
 import { applyDecor } from './decor.js';
 import { showDiploma } from './diploma.js';
@@ -33,7 +33,9 @@ const input = {
 const $ = (id) => document.getElementById(id);
 const activeP = () => data.profiles[data.active];
 const N = () => data.settings.names;
-data.profiles.forEach((p) => { p.look = Object.assign({}, DEFAULT_LOOKS[p.id], p.look); });
+const SHIRTS = [0xff4fa3, 0x00c2b0, 0x7c4dff, 0xff7a00, 0x2d9cff, 0x2ecc71, 0xe63946, 0xffc300];
+const ensureLook = (p, i) => { if (!p.look || !p.look.skin) { const base = DEFAULT_LOOKS[p.id] || Object.assign({}, DEFAULT_LOOKS[i % 2 ? 'p2' : 'p1'], { shirt: SHIRTS[i % SHIRTS.length] }); p.look = Object.assign({}, base, p.look); } };
+data.profiles.forEach(ensureLook);
 
 const canvas = $('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -98,7 +100,7 @@ const drawMinimap = createMinimap(world);
 function refreshHud() {
   const p = activeP();
   $('hudCoins').textContent = '🪙 ' + (p.coins || 0); $('hudStars').textContent = '⭐ ' + (p.stars || 0);
-  $('swName').textContent = profileName(1 - data.active);
+  $('swName').textContent = profileName(data.active);
 }
 setRewardHook(refreshHud);
 function applyNames() {
@@ -141,12 +143,19 @@ function loadProfileWorld() {
 }
 loadProfileWorld();
 
-function switchPlayer() {
-  data.active = 1 - data.active; save();
-  loadProfileWorld(); sfx.fanfare(); showMsg('⇄ ¡Ahora juega ' + profileName(data.active) + '!');
+function pickPlayer(i, announce = true) {
+  if (i === data.active) return;
+  data.active = i; ensureLook(data.profiles[i], i); save();
+  loadProfileWorld(); if (announce) { sfx.fanfare(); showMsg('👋 ¡Ahora juega ' + profileName(data.active) + '!'); }
   missions.autoOffer();
 }
-tap($('btnSwitch'), () => { if (!isFrozen()) switchPlayer(); });
+tap($('btnSwitch'), async () => {
+  if (isFrozen()) return;
+  modalN++; $('buttons').style.display = 'none';
+  const i = await openPlayers(data);
+  modalN--; $('buttons').style.display = 'flex';
+  if (i !== null) pickPlayer(i);
+});
 tap($('btnLook'), () => {
   if (isFrozen()) return;
   modalN++; $('buttons').style.display = 'none'; sfx.pop();
@@ -160,7 +169,7 @@ tap($('btnPause'), () => {
   modalN++; sfx.pop();
   openPause({
     data, profile: activeP, onClose: () => { modalN--; },
-    onNames: applyNames, onMute: syncMute,
+    onNames: applyNames, onMute: syncMute, onPlayer: (i) => pickPlayer(i),
     diploma: () => showDiploma(profileName(data.active), activeP(), MUNDO), world: MUNDO,
     onReset: () => { loadProfileWorld(); showMsg('🔄 Progreso reiniciado'); missions.autoOffer(); },
   });
@@ -221,7 +230,7 @@ async function begin() {
   const l = $('mline'); l.style.display = l.textContent ? 'block' : 'none';
   missions.autoOffer();
 }
-showStart(data, { world: MUNDO, onPlay: begin, onNames: async () => { await openNames(data); applyNames(); } });
+showStart(data, { world: MUNDO, onPlay: begin, onPlayers: async () => { const i = await openPlayers(data); if (i !== null) { data.active = i; ensureLook(data.profiles[i], i); save(); loadProfileWorld(); } return i; }, onNames: async () => { await openNames(data); applyNames(); } });
 
 let last = performance.now(), sniffMsgAt = 0;
 function frame() {

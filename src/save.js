@@ -1,20 +1,22 @@
 // Guardado local (solo en este dispositivo, localStorage). Nada sale a internet.
+// Versión 3: cualquier cantidad de jugadores; cada uno tiene su nombre, nivel, idioma y progreso.
 const KEY = 'jf-save-v1';
+export const MAX_PLAYERS = 10;
 
-function newProfile(id, level) {
-  return { id, level, lang: 'es', coins: 0, stars: 0, look: {}, skills: {}, stickers: [], owned: [], decor: [], dogItem: 'none',
+function newProfile(id, level, name = '') {
+  return { id, name, level, lang: 'es', coins: 0, stars: 0, look: {}, skills: {}, stickers: [], owned: [], decor: [], dogItem: 'none',
     mis: { done: {}, started: {}, prog: {} }, mis2: { done: {}, started: {}, prog: {} }, museo: [], zonesSeen: [], bought: 0, firstTries: 0 };
 }
 function defaults() {
   return {
-    version: 2,
+    version: 3,
     settings: {
       title: 'Aventura en Bloques',
-      names: { p1: 'Jugadora 1', p2: 'Jugadora 2', sister: 'Hermana', mom: 'Mamá', dad: 'Papá', dog: 'Perrito', abuela: 'Abuela', abuelo: 'Abuelo', tia: 'Tía', tia2: 'Tía menor' },
+      names: { sister: 'Hermana', mom: 'Mamá', dad: 'Papá', dog: 'Perrito', abuela: 'Abuela', abuelo: 'Abuelo', tia: 'Tía', tia2: 'Tía menor' },
       setupDone: false,
     },
     active: 0,
-    profiles: [newProfile('p1', 'A'), newProfile('p2', 'B')],
+    profiles: [newProfile('p1', 'A', 'Jugadora 1'), newProfile('p2', 'B', 'Jugadora 2')],
   };
 }
 
@@ -26,17 +28,26 @@ export function load() {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (raw) {
+      const oldNames = (raw.settings || {}).names || {};
       Object.assign(d.settings, raw.settings || {});
-      d.settings.names = Object.assign(defaults().settings.names, (raw.settings || {}).names || {});
-      d.active = raw.active === 1 ? 1 : 0;
-      (raw.profiles || []).slice(0, 2).forEach((p, i) => {
-        const base = newProfile(d.profiles[i].id, d.profiles[i].level);
-        d.profiles[i] = Object.assign(base, p);
-        d.profiles[i].mis = Object.assign({ done: {}, started: {}, prog: {} }, p.mis || {});
-        d.profiles[i].mis2 = Object.assign({ done: {}, started: {}, prog: {} }, p.mis2 || {});
-      });
+      d.settings.names = Object.assign(defaults().settings.names, oldNames);
+      if (Array.isArray(raw.profiles) && raw.profiles.length) {
+        d.profiles = raw.profiles.slice(0, MAX_PLAYERS).map((p, i) => {
+          const id = p.id || ('p' + (i + 1));
+          const q = Object.assign(newProfile(id, p.level === 'B' ? 'B' : 'A', ''), p);
+          q.id = id;
+          // migra los nombres de la versión 2 (estaban en settings.names.p1 / p2)
+          q.name = String(p.name || oldNames[id] || ('Jugador ' + (i + 1)));
+          q.mis = Object.assign({ done: {}, started: {}, prog: {} }, p.mis || {});
+          q.mis2 = Object.assign({ done: {}, started: {}, prog: {} }, p.mis2 || {});
+          q.museo = Array.isArray(p.museo) ? p.museo : [];
+          return q;
+        });
+      }
+      d.active = Math.min(Math.max(0, raw.active | 0), d.profiles.length - 1);
     }
   } catch (e) { /* guardado dañado: se empieza de cero */ }
+  d.version = 3;
   data = d;
   return data;
 }
@@ -47,12 +58,32 @@ export function save() {
 
 export function profile(i) { return load().profiles[i]; }
 export function activeProfile() { const d = load(); return d.profiles[d.active]; }
-export function profileName(i) { const d = load(); return d.settings.names[d.profiles[i].id] || ('Jugadora ' + (i + 1)); }
+export function profileName(i) { const p = load().profiles[i]; return (p && p.name) || ('Jugador ' + (i + 1)); }
 
-/** Borra el avance de UNA jugadora (misiones, monedas, ropa comprada, aciertos). Conserva nombres, nivel e idioma. */
+/** Agrega un jugador nuevo y devuelve su posición (o -1 si ya no caben más). */
+export function addPlayer(name, level = 'A', lang = 'es') {
+  const d = load(); if (d.profiles.length >= MAX_PLAYERS) return -1;
+  let n = d.profiles.length + 1, id = 'p' + n;
+  while (d.profiles.some((p) => p.id === id)) id = 'p' + (++n);
+  const p = newProfile(id, level, String(name || '').trim().slice(0, 20) || ('Jugador ' + (d.profiles.length + 1)));
+  p.lang = lang;
+  d.profiles.push(p); save();
+  return d.profiles.length - 1;
+}
+/** Quita un jugador y todo su avance. Siempre queda al menos uno. */
+export function removePlayer(i) {
+  const d = load(); if (d.profiles.length <= 1 || !d.profiles[i]) return false;
+  d.profiles.splice(i, 1);
+  if (d.active > i) d.active--;
+  else if (d.active === i) d.active = 0;
+  d.active = Math.min(d.active, d.profiles.length - 1); save();
+  return true;
+}
+
+/** Borra el avance de UN jugador (misiones, monedas, ropa comprada, aciertos). Conserva nombre, nivel e idioma. */
 export function resetProfile(i) {
   const d = load(), old = d.profiles[i];
-  const p = newProfile(old.id, old.level); p.lang = old.lang;
+  const p = newProfile(old.id, old.level, old.name); p.lang = old.lang;
   d.profiles[i] = p; save();
 }
 export function resetAll() { data = defaults(); save(); }
