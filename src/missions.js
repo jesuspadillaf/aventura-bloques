@@ -83,7 +83,10 @@ export function createMissions(env) {
     refresh();
     const nx = cur();
     if (nx) showMsg('➜ Siguiente: habla con ' + N()[GIVER[nx]], 4000);
-    else showMsg('🌟 ¡Completaste todas las misiones!', 4000);
+    else {
+      showMsg('🌟 ¡Completaste todas las misiones!', 4000);
+      if (!mis().diploma && env.diploma) { mis().diploma = true; save(); sfx.fanfare(); await env.diploma(); }
+    }
   }
 
   // ---------- línea de misión en pantalla ----------

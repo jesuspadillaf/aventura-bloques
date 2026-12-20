@@ -16,6 +16,7 @@ import { createMissions } from './missions.js';
 import { showStart, openNames, openPause, openShop } from './menus.js';
 import { openSheet } from './modal.js';
 import { applyDecor } from './decor.js';
+import { showDiploma } from './diploma.js';
 import { setRewardHook, giveSticker } from './play.js';
 
 const data = load();
@@ -99,6 +100,7 @@ const missions = createMissions({
   onLine: (t) => { const l = $('mline'); l.textContent = t; l.style.display = t && started ? 'block' : 'none'; },
   hideUi: (b) => document.body.classList.toggle('nohud', b),
   capture: () => new Promise((res) => { wantShot = res; }),
+  diploma: () => showDiploma(profileName(data.active), activeP()),
   photoScreen: (img) => new Promise((res) => {
     const s = openSheet('📸 ¡Foto de familia!', `<div style="text-align:center"><img class="photo" src="${img}" alt="Foto de familia">
       <div class="row" style="justify-content:center;margin-top:10px"><button class="mbtn b" id="sh">📤 Compartir / Guardar</button><button class="mbtn g" id="ok">✔ Seguir</button></div></div>`, { closable: false });
@@ -144,6 +146,7 @@ tap($('btnPause'), () => {
   openPause({
     data, profile: activeP, onClose: () => { modalN--; },
     onNames: applyNames, onMute: syncMute,
+    diploma: () => showDiploma(profileName(data.active), activeP()),
     onReset: () => { loadProfileWorld(); showMsg('🔄 Progreso reiniciado'); missions.autoOffer(); },
   });
 });

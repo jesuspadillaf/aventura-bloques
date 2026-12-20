@@ -1,6 +1,7 @@
 // Menús: pantalla de inicio, nombres, pausa, álbum, panel de padres y tienda.
 import { openSheet, ask, tell, injectModalCss } from './modal.js';
 import { save, profileName, resetProfile } from './save.js';
+import { allMissionsDone } from './diploma.js';
 import { STICKERS } from './content/stickers.js';
 import { SKILLS, skillsFor, skillState, accuracy } from './learning/engine.js';
 import { T, numOptions, eq } from './learning/generators.js';
@@ -117,6 +118,7 @@ export function openPause(api) {
     <button class="mbtn g" id="back">▶ Seguir jugando</button>
     <button class="mbtn b" id="cfg">⚙️ Ajustes</button>
     <button class="mbtn y" id="alb">📒 Álbum</button>
+    ${allMissionsDone(api.profile()) ? '<button class="mbtn y" id="dip">🎓 Mi diploma</button>' : ''}
     <button class="mbtn p" id="snd">${isMuted() ? '🔇 Sonido apagado' : '🔊 Sonido encendido'}</button>
     <button class="mbtn b" id="par">👪 Padres</button>
     <button class="mbtn r" id="rst">🔄 Reiniciar mi progreso</button></div>`, { onClose: api.onClose });
@@ -124,6 +126,7 @@ export function openPause(api) {
   q('back').onclick = () => s.close();
   q('cfg').onclick = async () => { await openNames(api.data); api.onNames(); };
   q('alb').onclick = () => openAlbum(api.profile());
+  if (q('dip')) q('dip').onclick = () => api.diploma();
   q('snd').onclick = () => { setMuted(!isMuted()); q('snd').textContent = isMuted() ? '🔇 Sonido apagado' : '🔊 Sonido encendido'; api.onMute(); };
   q('par').onclick = () => openParent(api.data, api.onNames);
   q('rst').onclick = async () => {
