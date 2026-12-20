@@ -3,7 +3,7 @@ const KEY = 'jf-save-v1';
 
 function newProfile(id, level) {
   return { id, level, lang: 'es', coins: 0, stars: 0, look: {}, skills: {}, stickers: [], owned: [], decor: [], dogItem: 'none',
-    mis: { done: {}, started: {}, prog: {} }, mis2: { done: {}, started: {}, prog: {} }, zonesSeen: [], bought: 0, firstTries: 0 };
+    mis: { done: {}, started: {}, prog: {} }, mis2: { done: {}, started: {}, prog: {} }, museo: [], zonesSeen: [], bought: 0, firstTries: 0 };
 }
 function defaults() {
   return {

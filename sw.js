@@ -1,5 +1,5 @@
 // Service worker: guarda todo la primera vez para jugar sin internet. Sube VERSION cuando cambies archivos.
-const VERSION = 'bloques-v3';
+const VERSION = 'bloques-v4';
 const FILES = [
   "./",
   "icons/apple-touch-icon.png",
@@ -17,6 +17,7 @@ const FILES = [
   "src/config.js",
   "src/content/en.js",
   "src/content/es.js",
+  "src/content/museo.js",
   "src/content/stickers.js",
   "src/controls/keyboard.js",
   "src/controls/touch.js",
@@ -38,6 +39,7 @@ const FILES = [
   "src/ui.js",
   "src/world/batch.js",
   "src/world/sanantonio.js",
+  "src/world/museo.js",
   "src/world/santiago.js",
   "src/world/zones.js",
 ];

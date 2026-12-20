@@ -30,5 +30,6 @@ export const STICKERS = [
   { id: 'z_costanera', icon: '🏙️', name: 'Costanera', how: 'Visita la Torre Costanera' },
   { id: 'chin', icon: '🥁', name: 'Chinchinero', how: 'Escucha a un chinchinero' },
   { id: 'columpio', icon: '🎠', name: 'Columpio', how: 'Columpiate en el parque' },
+  { id: 'museo', icon: '🏛️', name: 'Museo del Álamo', how: 'Visita todo el museo de la misión' },
   { id: 'foto', icon: '📸', name: 'Fotógrafa', how: 'Saca la foto de familia' },
 ];

@@ -122,23 +122,7 @@ export function mission(ctx) {
   const { S, G, solid } = ctx;
   const cx = -36, cz = -26, W = 22, D = 8, WH = 8, front = cz + D / 2;
   const cream = 0xffdca0, terra = 0xff6b3d, pink = 0xff9ecb, blue = 0x2d6bd6;
-  S.add(W, WH, D, cream, cx, WH / 2, cz);
-  S.add(W + 0.6, 0.6, D + 0.6, terra, cx, 0.3, cz);                                             // zócalo
-  // parapeto curvo a los lados
-  for (let s = -1; s <= 1; s += 2) for (let i = 0; i < 4; i++) S.add(3, 0.6 + (3 - i) * 0.0, D, i % 2 ? pink : cream, cx + s * (4.2 + i * 1.9), WH + 0.3 + [0.55, 0.3, 0.12, 0][i], cz, { cast: true });
-  // frontón con campanario escalonado (fachada curva)
-  [[9, 0], [7.4, 1], [5.8, 2], [4.4, 3], [3, 4], [1.8, 5]].forEach(([w, i]) => S.add(w, 1, D * 0.6, i % 2 ? pink : cream, cx, WH + 0.5 + i, front - D * 0.3 + 0.0 - 0.0));
-  S.add(0.4, 1.8, 0.4, terra, cx, WH + 7, front - 2); S.add(1.4, 0.4, 0.4, terra, cx, WH + 7.2, front - 2);            // cruz
-  [-1.6, 0, 1.6].forEach((dx, i) => { S.add(1.1, 1.9, 0.4, 0x3a2a6a, cx + dx, WH + 2.3, front + 0.0); S.add(0.6, 0.6, 0.3, 0xffd23f, cx + dx, WH + 1.8 - 0.0, front + 0.2); }); // 3 campanas
-  // portada: puerta en arco, marco y rosetón
-  S.add(3.2, 4.6, 0.5, terra, cx, 2.3, front + 0.1); S.add(2.4, 3.8, 0.6, blue, cx, 1.9, front + 0.15); S.add(1.8, 0.8, 0.6, blue, cx, 4.1, front + 0.15);
-  S.add(0.2, 3.6, 0.7, 0xffd23f, cx, 1.9, front + 0.2); S.add(0.4, 0.4, 0.7, 0xffd23f, cx + 0.5, 1.6, front + 0.25);
-  const rose = [[0, 0], [0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7], [0.5, 0.5], [-0.5, 0.5], [0.5, -0.5], [-0.5, -0.5]];
-  rose.forEach(([dx, dy], i) => S.add(0.45, 0.45, 0.3, i % 2 ? 0xff4fa3 : 0x2ee6d6, cx + dx, 6.4 + dy, front + 0.2));
-  // pilastras y ventanas
-  [-9.6, -6.4, 6.4, 9.6].forEach((dx) => S.add(0.9, WH, 0.7, terra, cx + dx, WH / 2, front + 0.35));
-  [-8, -4.7, 4.7, 8].forEach((dx) => { S.add(1.4, 2.4, 0.3, blue, cx + dx, 4.2, front + 0.1); S.add(1.0, 0.6, 0.3, blue, cx + dx, 5.6, front + 0.1); S.add(1.8, 0.3, 0.5, terra, cx + dx, 2.95, front + 0.2); });
-  solid(cx, cz, W + 0.6, D + 0.6, 99);
+  // (el edificio de la misión es ahora el museo: ver museo.js)
 
   // plaza de piedra delante
   for (let x = -51; x < -21; x += 2) for (let z = -17; z < 3; z += 2) S.add(1.94, 0.08, 1.94, ((x + z) / 2) & 1 ? 0xffe1c4 : 0xffc9b0, x, 0.04, z, { cast: false });

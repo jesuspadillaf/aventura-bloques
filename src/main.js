@@ -195,7 +195,7 @@ function labelOf(it) {
 }
 async function act(it) {
   if (!it) { sfx.pop(); return; }
-  if (it.run) { await it.run(); return; }
+  if (it.run) { if (it.modal) await lock(it.run); else await it.run(); return; }
   if (it.id === 'radio') { const on = toggleMusic(MUSIC); showMsg(on ? (SANTIAGO ? '🥁 ¡Cueca chilena!' : '🎶 ¡Música de la fiesta!') : '🔇 Radio apagada'); }
   else if (it.id === 'shop') {
     modalN++; sfx.ding();

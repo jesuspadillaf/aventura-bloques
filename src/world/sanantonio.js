@@ -5,6 +5,7 @@ import { COLORS } from '../config.js';
 import { block, mat } from '../characters/voxel.js';
 import { createBatch } from './batch.js';
 import * as Z from './zones.js';
+import { buildMuseum } from './museo.js';
 
 function rng(seed) {
   return () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
@@ -244,7 +245,7 @@ export function build(scene) {
   for (let i = 0; i < 40; i++) { const x = (rand() - 0.5) * 24, z = -10 + rand() * 24; if (Math.abs(x) < 2.4 && z > -4) continue; if (x > -6 && x < 6 && z > -12 && z < -4) continue; Z.flower(ctx, x, z); }
 
   // ---- Zonas
-  Z.river(ctx); Z.mission(ctx); Z.plaza(ctx); Z.park(ctx); Z.tower(ctx);
+  Z.river(ctx); Z.mission(ctx); const museum = buildMuseum(ctx); Z.plaza(ctx); Z.park(ctx); Z.tower(ctx);
   interact.push({ id: 'radio', x: radio.x, z: radio.z, r: 1.9, label: 'la radio' });
   ctx.reserved.push({ minX: -15, maxX: 15, minZ: -13, maxZ: 28 }, { minX: -56, maxX: -17, minZ: -38, maxZ: 8 }, { minX: 19, maxX: 53, minZ: -8, maxZ: 26 },
     { minX: -62, maxX: 62, minZ: 23, maxZ: 46 }, { minX: -37, maxX: 33, minZ: 43, maxZ: 62 });
@@ -265,6 +266,7 @@ export function build(scene) {
   function update(dt, playerPos) {
     t += dt;
     for (const a of anims) a(dt, t);
+    museum.update(dt, playerPos);
     return updateHouse(dt, playerPos);
   }
   return { colliders, spawn: meta.spawn, sun, radio, porch, radioNote: rg.userData.note, update, decorSlots, dogBed,

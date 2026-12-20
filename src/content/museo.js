@@ -1,0 +1,21 @@
+// Textos del museo de la misión antigua (El Álamo). A = nivel 7 años (frases cortas), B = nivel 11 años (más datos).
+export const EXHIBITS = [
+  { id: 'valero', icon: '⛪', title: 'La misión San Antonio de Valero', big: '1718', line: 'Frailes españoles fundan la misión',
+    A: 'Hace más de 300 años, unos frailes llegaron desde España. Construyeron una misión junto al río. Allí vivían, rezaban y trabajaban muchas familias.',
+    B: 'En 1718, frailes españoles fundaron la misión San Antonio de Valero junto al río San Antonio. Era como un pueblo pequeño: había iglesia, talleres, huertas y casas donde vivían familias de la región. Más tarde se la empezó a llamar «El Álamo», nombre que se cree viene de una compañía de soldados llegada desde Álamo de Parras, en México.' },
+  { id: 'misiones', icon: '🗺️', title: 'Las cinco misiones de San Antonio', big: '5', line: 'Misiones españolas junto al río',
+    A: 'En San Antonio hay cinco misiones muy antiguas. Una de ellas es el Álamo. ¡Son tan especiales que el mundo las cuida!',
+    B: 'San Antonio tiene cinco misiones españolas: Concepción, San José, San Juan, Espada y el Álamo. Juntas forman un sitio de Patrimonio Mundial de la UNESCO desde 2015. La maqueta de la mesa muestra cómo se veía una misión: una iglesia, muros y un patio central.' },
+  { id: 'batalla', icon: '🛡️', title: 'La batalla de 1836', big: '1836', line: 'Trece días de asedio en el Álamo',
+    A: 'Hace casi 200 años, en 1836, hubo una gran batalla en el Álamo. Mucha gente la recuerda como un símbolo de valentía. Se dice: «¡Recuerden el Álamo!».',
+    B: 'En 1836, un grupo de defensores texanos resistió trece días en el Álamo frente al ejército mexicano del general Santa Anna. La batalla terminó el 6 de marzo. Se convirtió en un símbolo de la lucha por la independencia de Texas, y de ahí viene el grito «¡Recuerden el Álamo!».' },
+  { id: 'canon', icon: '💥', title: 'El cañón', big: '🔭', line: 'Más de veinte cañones en el fuerte',
+    A: 'Este es un cañón antiguo. Los soldados lo usaban hace mucho tiempo. Hoy está en el museo, ¡y ya no hace ruido!',
+    B: 'En el Álamo había más de veinte cañones colocados sobre los muros y en las esquinas. Cada cañón se montaba sobre un carro de madera con ruedas para poder moverlo. Hoy los cañones son piezas de museo.' },
+  { id: 'banderas', icon: '🚩', title: 'Banderas de la época', big: '⭐', line: 'La bandera de 1824 y la de Texas',
+    A: 'Aquí hay dos banderas. Una es verde, blanca y roja, con el año 1824. La otra tiene una estrella solitaria: es la bandera de Texas de hoy.',
+    B: 'La bandera mexicana de 1824 tiene tres franjas verticales, verde, blanca y roja, y el año 1824 junto al águila central. La bandera de la Estrella Solitaria es la de Texas actual: franja azul con una estrella blanca, y dos franjas blanca y roja.' },
+  { id: 'soldado', icon: '🪖', title: 'Un soldado de la época', big: '👤', line: 'Uniforme y mosquete de 1836',
+    A: 'Así se vestían los soldados de esa época: con chaqueta, pantalón y sombrero alto. ¡No tenían celulares ni luz eléctrica!',
+    B: 'En 1836 los soldados vestían chaqueta de tela gruesa y sombrero alto, y llevaban un mosquete, un arma antigua que se cargaba por la boca. Dormían en barracas y comían en el patio de la misión. No había luz eléctrica: se alumbraban con velas y faroles.' },
+];
