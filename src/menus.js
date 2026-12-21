@@ -34,17 +34,36 @@ export function showStart(data, { onPlay, onNames, onPlayers, world = 'sanantoni
 }
 
 // ---------- mundos ----------
-export const worldUnlocked = (data) => data.profiles.some((p) => p.mis && p.mis.diploma) || !!data.settings.santiagoOpen;
+import { TITLES as TITLES_SA } from './missions.js';
+import { TITLES as TITLES_SCL } from './santiagoMissions.js';
+const WORLDS = {
+  sanantonio: { name: '🌵 San Antonio', titles: TITLES_SA, key: 'mis' },
+  santiago: { name: '🏔️ Santiago de Chile', titles: TITLES_SCL, key: 'mis2' },
+};
+const missionCount = (p, w) => Object.keys((p[WORLDS[w].key] || {}).done || {}).length;
+/** Lista de misiones de un mundo: cuáles ya están hechas y cuál sigue. */
+export function openMissionList(profile, world) {
+  const W = WORLDS[world], st = profile[W.key] || { done: {}, started: {} };
+  const next = [1, 2, 3, 4, 5, 6].find((n) => !st.done[n]);
+  const rows = [1, 2, 3, 4, 5, 6].map((n) => {
+    const done = !!st.done[n], isNext = n === next;
+    return `<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;margin:6px 0;border-radius:14px;font-size:22px;background:${done ? '#d8f8df' : isNext ? '#fff2c2' : '#eef3f8'};border:3px solid ${isNext ? '#ffb300' : 'transparent'}">
+      <span style="font-size:28px">${done ? '✅' : isNext ? '👉' : '⭕'}</span><span style="flex:1"><b>${esc(W.titles[n])}</b>${isNext ? '<br><small>¡Esta es la que sigue!</small>' : ''}</span></div>`;
+  }).join('');
+  const all = next === undefined;
+  openSheet(`📋 Misiones de ${W.name.replace(/^\S+\s/, '')}`, `${rows}<p style="font-size:19px;margin:10px 0 0;text-align:center">${all ? '🎓 ¡Terminaste todas! Ya tienes tu diploma.' : 'Habla con Mamá y sigue la flecha para encontrar la misión que falta.'}</p>`);
+}
 export function openWorlds(data, current) {
   const go = (id) => { location.href = location.pathname + (id === 'santiago' ? '?mundo=santiago' : ''); };
-  const open = worldUnlocked(data);
-  const s = openSheet('🌎 Elige un mundo', `<div class="sgrid">
-    <button class="mbtn g" data-w="sanantonio" style="min-height:110px;flex-direction:column">🌵 San Antonio<small>${current === 'sanantonio' ? 'Estás aquí' : 'Volver'}</small></button>
-    <button class="mbtn ${open ? 'y' : 'gray'}" data-w="santiago" style="min-height:110px;flex-direction:column">🏔️ Santiago de Chile<small>${open ? (current === 'santiago' ? 'Estás aquí' : '¡Viajar!') : '🔒 Termina las 6 misiones de San Antonio'}</small></button></div>
-    ${open ? '' : '<div class="row" style="margin-top:10px"><button class="mbtn b" id="unl">🔓 Desbloquear (adulto)</button></div>'}`);
-  s.body.querySelectorAll('[data-w]').forEach((b) => { b.onclick = () => { if (b.dataset.w === current) { s.close(); return; } if (b.dataset.w === 'santiago' && !worldUnlocked(data)) { sfx.oops(); return; } go(b.dataset.w); }; });
-  const u = s.body.querySelector('#unl');
-  if (u) u.onclick = async () => { if (await adultGate()) { data.settings.santiagoOpen = true; save(); s.close(); openWorlds(data, current); } };
+  const p = data.profiles[data.active];
+  const card = (id, cls) => {
+    const n = missionCount(p, id), here = id === current;
+    return `<div style="display:flex;flex-direction:column;gap:8px"><button class="mbtn ${cls}" data-w="${id}" style="min-height:110px;flex-direction:column">${WORLDS[id].name}<small>${here ? 'Estás aquí' : '¡Viajar!'} · ${n === 6 ? '🎓 6/6 misiones' : n + '/6 misiones'}</small></button>
+      <button class="mbtn gray" data-m="${id}" style="min-height:52px;font-size:19px">📋 Ver misiones</button></div>`;
+  };
+  const s = openSheet('🌎 Elige un mundo', `<div class="sgrid">${card('sanantonio', 'g')}${card('santiago', 'y')}</div>`);
+  s.body.querySelectorAll('[data-w]').forEach((b) => { b.onclick = () => { if (b.dataset.w === current) { s.close(); return; } sfx.pop(); go(b.dataset.w); }; });
+  s.body.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => { sfx.pop(); openMissionList(p, b.dataset.m); }; });
 }
 
 // ---------- jugadores ----------
@@ -191,6 +210,7 @@ export function openPause(api) {
     <button class="mbtn b" id="cfg">⚙️ Ajustes</button>
     <button class="mbtn p" id="ply">👥 Jugadores</button>
     <button class="mbtn y" id="alb">📒 Álbum</button>
+    <button class="mbtn y" id="mis">📋 Mis misiones</button>
     <button class="mbtn b" id="wld">🌎 Mundos</button>
     ${allMissionsDone(api.profile(), api.world || 'sanantonio') ? '<button class="mbtn y" id="dip">🎓 Mi diploma</button>' : ''}
     <button class="mbtn p" id="snd">${isMuted() ? '🔇 Sonido apagado' : '🔊 Sonido encendido'}</button>
@@ -201,6 +221,7 @@ export function openPause(api) {
   q('cfg').onclick = async () => { await openNames(api.data); api.onNames(); };
   q('ply').onclick = async () => { const i = await openPlayers(api.data); if (i !== null) { s.close(); api.onPlayer(i); } };
   q('alb').onclick = () => openAlbum(api.profile());
+  q('mis').onclick = () => openMissionList(api.profile(), api.world || 'sanantonio');
   q('wld').onclick = () => openWorlds(api.data, api.world || 'sanantonio');
   if (q('dip')) q('dip').onclick = () => api.diploma();
   q('snd').onclick = () => { setMuted(!isMuted()); q('snd').textContent = isMuted() ? '🔇 Sonido apagado' : '🔊 Sonido encendido'; api.onMute(); };
