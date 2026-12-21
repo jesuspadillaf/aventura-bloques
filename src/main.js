@@ -19,6 +19,7 @@ import { sfx, unlockAudio, startMusic, toggleMusic, isMusicPlaying, setMuted, is
 import { createMissions } from './missions.js';
 import { showStart, openNames, openPause, openShop, openPlayers } from './menus.js';
 import { openSheet } from './modal.js';
+import { addPhotoSpots } from './fotos.js';
 import { applyDecor } from './decor.js';
 import { showDiploma } from './diploma.js';
 import { setRewardHook, giveSticker } from './play.js';
@@ -193,6 +194,9 @@ window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 200));
 resize();
 
+// ---- Carteles 📷 con fotos reales de los lugares de este mundo
+const photoFloat = addPhotoSpots(scene, world, MUNDO, { profile: activeP, lock });
+
 // ---- Cosas con las que se puede interactuar (✋)
 function nearestInteractable() {
   const p = player.pos; let best = null, bd = 1e9;
@@ -259,6 +263,7 @@ function frame() {
   }
   cam.update(dt, player.pos, input);
   world.update(dt, player.pos);
+  photoFloat(now / 1000);
 
   dog.update(dt, player, world.hidden);
   npcs.forEach((n) => { n.update(dt, player); n.label.position.y = (n.baseY || 0) + 3.2 * n.look.height * 0.95; n.label.visible = Math.hypot(player.pos.x - n.pos.x, player.pos.z - n.pos.z) < 9; });
