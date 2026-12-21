@@ -3,6 +3,11 @@
 import * as THREE from '../../lib/three.module.js';
 import { COLORS } from '../config.js';
 import { block } from '../characters/voxel.js';
+import { addSeat } from '../seats.js';
+import { sfx } from '../audio.js';
+import { showMsg } from '../ui.js';
+import { activeProfile } from '../save.js';
+import { giveSticker } from '../play.js';
 
 const PAL = [0xff4fa3, 0xffd23f, 0x2ee6d6, 0xff8a1f, 0xa855f7, 0x6be36b, 0xff3b3b, 0x2d9cff];
 const cyc = (i) => PAL[i % PAL.length];
@@ -57,6 +62,8 @@ export function bench(ctx, x, z, rot = 0, col = 0xffb300) {
   S.add(2.2, 0.16, 0.7, col, x, 0.55, z, { ry: rot }); S.add(2.2, 0.6, 0.14, col, x - s * 0.3, 0.95, z - c * 0.3, { ry: rot });
   S.add(0.16, 0.5, 0.6, 0x40506a, x + c * 0.9, 0.25, z - s * 0.9, { ry: rot }); S.add(0.16, 0.5, 0.6, 0x40506a, x - c * 0.9, 0.25, z + s * 0.9, { ry: rot });
   const along = Math.abs(c) > 0.5; solid(x, z, along ? 2.2 : 0.8, along ? 0.8 : 2.2, 0.6);
+  // dos lugares para sentarse (miran hacia el frente de la banca)
+  for (const k of [-0.55, 0.55]) addSeat(x + c * k + s * 0.1, z - s * k + c * 0.1, 0.12, rot, x + c * k + s * 1.5, z - s * k + c * 1.5);
 }
 
 export function umbrellaTable(ctx, x, z, col) {
@@ -64,7 +71,10 @@ export function umbrellaTable(ctx, x, z, col) {
   S.add(1.5, 0.12, 1.5, 0xffffff, x, 1.0, z); S.add(0.2, 1.0, 0.2, 0x40506a, x, 0.5, z);
   S.add(0.12, 3.0, 0.12, 0xffffff, x, 1.5, z);
   S.add(3.6, 0.2, 3.6, col, x, 3.1, z); S.add(2.2, 0.2, 2.2, PAL[(PAL.indexOf(col) + 3) % PAL.length], x, 3.35, z); S.add(0.8, 0.2, 0.8, 0xffffff, x, 3.55, z);
-  [[-1.2, 0], [1.2, 0], [0, -1.2], [0, 1.2]].forEach(([dx, dz]) => S.add(0.6, 0.45, 0.6, 0xff4fa3, x + dx, 0.23, z + dz));
+  [[-1.2, 0], [1.2, 0], [0, -1.2], [0, 1.2]].forEach(([dx, dz]) => {
+    S.add(0.6, 0.45, 0.6, 0xff4fa3, x + dx, 0.23, z + dz);
+    addSeat(x + dx, z + dz, -0.02, Math.atan2(-dx, -dz), x + dx * 1.9, z + dz * 1.9);   // puf: mira hacia la mesa
+  });
   solid(x, z, 1.5, 1.5, 1.1);
 }
 
@@ -186,7 +196,7 @@ export function plaza(ctx) {
 
 // ---------- 5. PARQUE y TORRE ----------
 export function park(ctx) {
-  const { S, G, solid, anims, scene } = ctx;
+  const { S, G, solid, anims, scene, interact } = ctx;
   const x0 = -34, x1 = 8, z0 = 43.5, z1 = 60;
   for (let z = z0 + 1; z < z1; z += 2) for (let x = x0 + 1; x < x1; x += 2) S.add(1.94, 0.02, 1.94, ((x + z) / 2) & 1 ? 0x3fe468 : 0x35e05a, x, 0.02, z, { cast: false });
   // reja baja con entrada
@@ -208,14 +218,36 @@ export function park(ctx) {
   const wx = -26, wz = 50;
   [[-3.4], [3.4]].forEach(([dx]) => { S.add(0.3, 3.8, 0.3, 0xff3b3b, wx + dx, 1.9, wz - 0.9, { rx: 0.2 }); S.add(0.3, 3.8, 0.3, 0xff3b3b, wx + dx, 1.9, wz + 0.9, { rx: -0.2 }); solid(wx + dx, wz, 0.9, 2.2, 99); });
   S.add(7.4, 0.3, 0.3, 0xffb300, wx, 3.7, wz);
+  const api = ctx.api, swings = [];
+  let swingT = 0, ridingSw = null, slideRide = null;
   [-2, 0, 2].forEach((dx, i) => {
     const sw = new THREE.Group(); sw.position.set(wx + dx, 3.6, wz);
     sw.add(block(0.06, 2.4, 0.06, 0xffffff, -0.35, -1.2, 0)); sw.add(block(0.06, 2.4, 0.06, 0xffffff, 0.35, -1.2, 0)); sw.add(block(0.95, 0.14, 0.45, cyc(i * 3 + 1), 0, -2.4, 0));
-    scene.add(sw); anims.push((dt, t) => { sw.rotation.x = Math.sin(t * 1.7 + i) * 0.35; });
+    scene.add(sw); swings.push({ g: sw, x: wx + dx, amp: 0.35, a: 0, i });
+    interact.push({ id: 'swing' + i, x: wx + dx, z: wz - 0.2, r: 2.0, label: 'Columpiarse', run: () => { ridingSw = { i, facing: 0, pose: 'swing' }; api.riding = ridingSw; api.rideExit = swingExit; sfx.boing(); giveSticker(activeProfile(), 'sa_columpio'); showMsg('🎠 ¡Columpiándote! Toca ✋ para bajar', 3000); } });
   });
+  anims.push((dt, t) => {
+    swingT = t;
+    swings.forEach((s, i) => { const ridden = ridingSw && ridingSw.i === i; s.amp += ((ridden ? 0.85 : 0.35) - s.amp) * Math.min(1, dt * 1.5); s.a = s.amp * Math.sin(t * 1.7 * (ridden ? 1.35 : 1) + i); s.g.rotation.x = s.a; });
+  });
+  const swingExit = { id: 'unswing', x: 0, z: 0, r: 999, label: 'Bajarse', run: () => { if (!ridingSw) return; const s = swings[ridingSw.i]; ridingSw = null; api.riding = null; api.exitTo = { x: s.x, z: wz + 2.8 }; sfx.pop(); } };
+
+  // el tobogán: sube por la escalera y baja deslizándote
+  const tx = -16, tz = 49;
+  interact.push({ id: 'slide', x: tx, z: tz - 3.4, r: 1.9, label: 'Subir y deslizarse', run: () => { slideRide = { t: 0, facing: 0, pose: 'climb' }; api.riding = slideRide; api.rideExit = null; sfx.pop(); } });
+  api.rideTick = (dt, pp) => {
+    if (api.exitTo) { pp.set(api.exitTo.x, 0, api.exitTo.z); api.exitTo = null; }
+    if (ridingSw) { const s = swings[ridingSw.i]; pp.set(s.x, 3.6 - 2.4 * Math.cos(s.a) - 0.4, wz - 2.4 * Math.sin(s.a)); ridingSw.facing = Math.cos(swingT * 1.7 * 1.35 + s.i) > 0 ? Math.PI : 0; }
+    if (slideRide) {
+      slideRide.t += dt; const T = slideRide.t;
+      if (T < 1.7) { const u = T / 1.7; slideRide.pose = 'climb'; pp.set(tx, u * 2.75, tz - 3.2 + u * 2.1); }
+      else if (T < 2.1) { slideRide.pose = 'sit'; const u = (T - 1.7) / 0.4; pp.set(tx, 2.75, tz - 1.1 + u * 1.3); }
+      else if (T < 3.0) { slideRide.pose = 'sit'; const u = (T - 2.1) / 0.9; pp.set(tx, Math.max(0.05, 2.75 - 2.7 * (0.35 * u + 0.65 * u * u)), tz + 0.2 + 3.3 * u); }
+      else { pp.set(tx, 0, tz + 4.6); slideRide = null; api.riding = null; sfx.land(); giveSticker(activeProfile(), 'sa_tobogan'); }
+    }
+  };
 
   // tobogán (con espacio debajo para esconder cosas)
-  const tx = -16, tz = 49;
   [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]].forEach(([dx, dz]) => S.add(0.25, 2.6, 0.25, 0x2d9cff, tx + dx, 1.3, tz - 1 + dz));
   S.add(2.0, 0.25, 2.0, 0xffb300, tx, 2.6, tz - 1);
   for (let i = 0; i < 6; i++) S.add(1.0, 0.14, 0.5, 0xff4fa3, tx, 0.3 + i * 0.4, tz - 2.45 - 0.0 * i);           // peldaños (escalera)

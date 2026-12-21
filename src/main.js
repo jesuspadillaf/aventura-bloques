@@ -15,6 +15,7 @@ import { SAY_IT } from './content/italia.js';
 import { build as buildDenver } from './world/denver.js';
 import { createMissions as createDenverMissions } from './denverMissions.js';
 import { SAY_DEN } from './content/denver.js';
+import { SEATS } from './seats.js';
 import { Player } from './player.js';
 import { FollowCamera } from './camera.js';
 import { Dog } from './characters/dog.js';
@@ -205,13 +206,20 @@ resize();
 const photoFloat = addPhotoSpots(scene, world, MUNDO, { profile: activeP, lock });
 
 // ---- Cosas con las que se puede interactuar (✋)
+// ---- Sentarse en bancas y pufs (✋); saltar o ✋ de nuevo para levantarse
+const seatItems = SEATS.map((s, i) => ({ id: 'seat' + i, x: s.x, z: s.z, r: 1.6, label: 'Sentarse', run: () => { seat = s; player.vy = 0; player.pos.set(s.x, s.y, s.z); sfx.pop(); giveSticker(activeP(), 'sentada'); showMsg('🪑 ¡Qué cómodo! Toca ✋ o salta para levantarte', 2800); } }));
+let seat = null;
+const standItem = { id: 'stand', x: 0, z: 0, r: 999, label: 'Levantarse', run: () => standUp() };
+function standUp() { if (!seat) return; player.pos.set(seat.ex, 0, seat.ez); player.facing = seat.facing; player.onGround = true; seat = null; sfx.pop(); }
 function nearestInteractable() {
   const p = player.pos; let best = null, bd = 1e9;
   const consider = (it) => { const d = Math.hypot(p.x - it.x, p.z - it.z); if (d < it.r && d < bd) { bd = d; best = it; } };
   if (world.riding) return world.rideExit;
+  if (seat) return standItem;
   const mi = missions.interactables();
   if (missions.boating) { mi.forEach(consider); return best; }
   for (const it of world.interact) consider(it);
+  for (const it of seatItems) consider(it);
   npcs.forEach((n) => consider({ id: n.kind, x: n.pos.x, z: n.pos.z, r: 2.6, label: N()[n.kind] }));
   mi.forEach(consider);
   return best;
@@ -263,7 +271,12 @@ function frame() {
   if (!started) cam.yaw += dt * 0.12;
   if (missions.boating) { if (!frozen) missions.drive(dt, input, cam.yaw); }
   else if (world.riding) {
-    player.facing = world.riding.facing; player.model.position.copy(player.pos); player.model.rotation.y = player.facing; player.anim(dt, 0, true);
+    player.facing = world.riding.facing; player.model.position.copy(player.pos); player.model.rotation.y = player.facing;
+    if (world.riding.pose) player.anim(dt, 0, false, world.riding.pose); else player.anim(dt, 0, true);
+  } else if (seat) {
+    if (Math.hypot(player.pos.x - seat.x, player.pos.z - seat.z) > 0.8) seat = null;      // algo la movió (misión, portal…): se levanta
+    else if (input.jumpPressed && !frozen) standUp();
+    if (seat) { player.pos.set(seat.x, seat.y, seat.z); player.facing = seat.facing; player.model.position.copy(player.pos); player.model.rotation.y = seat.facing; player.anim(dt, 0, false, 'sit'); }
   } else {
     const live = frozen ? Object.assign({}, input, { moveX: 0, moveY: 0, keyX: 0, keyY: 0, jumpPressed: false }) : input;
     player.update(dt, live, cam.yaw);

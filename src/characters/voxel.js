@@ -124,15 +124,23 @@ export function buildPerson(opts = {}) {
   }
   g.add(head);
 
-  let phase = 0;
-  function animate(dt, speed01, jumping) {
+  let phase = 0, tt = Math.random() * 6;
+  /** pose: undefined (camina/salta), 'sit' (sentada en banca), 'swing' (columpio), 'climb' (escalera). */
+  function animate(dt, speed01, jumping, pose) {
+    tt += dt;
     if (speed01 > 0.05 && !jumping) phase += dt * 11 * speed01;
     const s = (speed01 > 0.05 && !jumping) ? Math.sin(phase) * 0.9 * Math.min(1, speed01) : 0;
     const k = Math.min(1, dt * 14);
-    legL.rotation.x += (s - legL.rotation.x) * k;
-    legR.rotation.x += (-s - legR.rotation.x) * k;
-    armL.rotation.x += ((jumping ? -2.6 : -s) - armL.rotation.x) * k;
-    armR.rotation.x += ((jumping ? -2.6 : s) - armR.rotation.x) * k;
+    let lL = s, lR = -s, aL = jumping ? -2.6 : -s, aR = jumping ? -2.6 : s;
+    if (pose === 'sit') { const c = Math.sin(tt * 2.2) * 0.12; lL = -1.5 + c; lR = -1.5 - c; aL = aR = -0.5; }
+    else if (pose === 'swing') { const c = Math.sin(tt * 4) * 0.2; lL = -0.9 + c; lR = -0.9 + c; aL = aR = -1.25; }
+    else if (pose === 'climb') { const c = Math.sin(tt * 9); lL = c * 0.7; lR = -c * 0.7; aL = -2.4 + c * 0.4; aR = -2.4 - c * 0.4; }
+    else if (speed01 <= 0.05 && !jumping) { const b = Math.sin(tt * 1.8) * 0.035; aL += b; aR -= b; }   // respira un poquito quieta
+    legL.rotation.x += (lL - legL.rotation.x) * k;
+    legR.rotation.x += (lR - legR.rotation.x) * k;
+    armL.rotation.x += (aL - armL.rotation.x) * k;
+    armR.rotation.x += (aR - armR.rotation.x) * k;
+    head.position.y = 1.62 + ((speed01 <= 0.05 && !jumping) ? Math.sin(tt * 1.8) * 0.012 : 0);
   }
   return { group: root, animate, head };
 }

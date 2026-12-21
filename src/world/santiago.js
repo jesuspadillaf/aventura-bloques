@@ -227,7 +227,7 @@ export function build(scene) {
   });
   let swingT = 0, riding = null;
   const api = { riding: null };
-  swings.forEach((s, i) => interact.push({ id: 'swing' + i, x: s.x, z: swZ - 0.2, r: 2.0, label: 'Columpiarse', run: () => { riding = { i, facing: 0 }; api.riding = riding; sfx.boing(); giveSticker(activeProfile(), 'columpio'); showMsg('🎠 ¡Columpiándote! Toca ✋ para bajar', 3000); } }));
+  swings.forEach((s, i) => interact.push({ id: 'swing' + i, x: s.x, z: swZ - 0.2, r: 2.0, label: 'Columpiarse', run: () => { riding = { i, facing: 0, pose: 'swing' }; api.riding = riding; sfx.boing(); giveSticker(activeProfile(), 'columpio'); showMsg('🎠 ¡Columpiándote! Toca ✋ para bajar', 3000); } }));
   api.rideExit = { id: 'unswing', x: 0, z: 0, r: 999, label: 'Bajarse del columpio', run: () => { const s = swings[riding.i]; riding = null; api.riding = null; api.exitTo = { x: s.x, z: swZ + 2.2 }; sfx.pop(); } };
 
   // ---- Radio de cueca junto al punto de partida
@@ -310,7 +310,7 @@ export function build(scene) {
       const ridden = riding && riding.i === i;
       s.amp += ((ridden ? 0.85 : 0.28) - s.amp) * Math.min(1, dt * 1.5);
       const a = s.amp * Math.sin(swingT * 2.3 + s.phase); s.g.rotation.x = a;
-      if (ridden) { pp.set(s.x, PIV - ROPE * Math.cos(a) + 0.08, swZ - ROPE * Math.sin(a)); riding.facing = Math.cos(swingT * 2.3 + s.phase) > 0 ? Math.PI : 0; }
+      if (ridden) { pp.set(s.x, PIV - ROPE * Math.cos(a) - 0.4, swZ - ROPE * Math.sin(a)); riding.facing = Math.cos(swingT * 2.3 + s.phase) > 0 ? Math.PI : 0; }
     });
     if (api.exitTo) { pp.set(api.exitTo.x, 0, api.exitTo.z); api.exitTo = null; }
     // tobogán: si estás sobre la parte inclinada, resbalas

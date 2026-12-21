@@ -23,6 +23,8 @@ export const STICKERS = [
   { w: 'sanantonio', id: 'z_torre', icon: '🗼', name: 'Torre', how: 'Visita la torre' },
   { w: 'sanantonio', id: 'z_rio', icon: '🌊', name: 'Río', how: 'Visita el paseo del río' },
   { w: 'sanantonio', id: 'museo', icon: '🏛️', name: 'Museo del Álamo', how: 'Visita todo el museo de la misión' },
+  { w: 'sanantonio', id: 'sa_columpio', icon: '🎠', name: 'Columpio', how: 'Columpiate en el parque' },
+  { w: 'sanantonio', id: 'sa_tobogan', icon: '🛝', name: 'Tobogán', how: 'Sube y deslízate por el tobogán' },
   { w: 'sanantonio', id: 'foto', icon: '📸', name: 'Fotógrafa', how: 'Saca la foto de familia' },
   // ---- Santiago de Chile
   { w: 'santiago', id: 's1', icon: '👵', name: 'Abuela encontrada', how: 'Encuentra a la abuela en Santiago' },
@@ -115,6 +117,7 @@ export const STICKERS = [
   { w: 'denver', id: 'foto_fam_den', icon: '📸', name: 'Foto en Red Rocks', how: 'Saca la foto de familia con Lulu en Red Rocks' },
   { w: 'denver', id: 'banda', icon: '🎸', name: 'Banda de bluegrass', how: 'Escucha a la banda de bluegrass' },
   { w: 'italia', id: 'foto_fam_it', icon: '📸', name: 'Foto en Delia', how: 'Saca la foto de familia en la plaza de Delia' },
+  { w: 'general', id: 'sentada', icon: '🪑', name: 'Descanso', how: 'Siéntate en una banca o en un puf' },
   { w: 'general', id: 'raspa', icon: '🍧', name: 'Raspa', how: 'Compra algo en el puesto' },
   { w: 'general', id: 'estilo', icon: '👗', name: 'Con estilo', how: 'Estrena algo nuevo' },
   { w: 'general', id: 'estudiosa', icon: '🧠', name: 'Estudiosa', how: '10 retos al primer intento' },

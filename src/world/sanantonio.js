@@ -29,7 +29,8 @@ export function build(scene) {
   const S = createBatch(), G = createBatch({ basic: true });
   const solid = (cx, cz, w, d, h) => colliders.push({ minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - d / 2, maxZ: cz + d / 2, h });
   const rand = rng(7);
-  const ctx = { scene, S, G, solid, rand, anims, interact, hidden, bridges, colliders, reserved: [] };
+  const api = { riding: null, rideExit: null, exitTo: null, rideTick: null };
+  const ctx = { scene, S, G, solid, rand, anims, interact, hidden, bridges, colliders, reserved: [], api };
 
   // ---- Cielo, niebla y luces
   scene.background = new THREE.Color(COLORS.sky);
@@ -267,8 +268,9 @@ export function build(scene) {
     t += dt;
     for (const a of anims) a(dt, t);
     museum.update(dt, playerPos);
+    if (api.rideTick) api.rideTick(dt, playerPos);
     return updateHouse(dt, playerPos);
   }
-  return { colliders, spawn: meta.spawn, sun, radio, porch, radioNote: rg.userData.note, update, decorSlots, dogBed,
-    heightAt, interact, hidden, zones: ZONES, boat: ctx.boat, spots: ctx.spots || {}, houseBounds: { minX: -HW / 2, maxX: HW / 2, minZ: HZ - HD / 2, maxZ: fz } };
+  return Object.assign(api, { colliders, spawn: meta.spawn, sun, radio, porch, radioNote: rg.userData.note, update, decorSlots, dogBed,
+    heightAt, interact, hidden, zones: ZONES, boat: ctx.boat, spots: ctx.spots || {}, houseBounds: { minX: -HW / 2, maxX: HW / 2, minZ: HZ - HD / 2, maxZ: fz } });
 }
