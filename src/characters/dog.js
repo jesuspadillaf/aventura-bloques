@@ -5,9 +5,11 @@ import { block } from './voxel.js';
 import { GAME } from '../config.js';
 import { collideCircle } from '../physics.js';
 
-const GREY = 0x8d939c, DARK = 0x4b4f58, LIGHT = 0xdfe3e8, BEARD = 0xf1f3f5, NOSE = 0x1a1a1a;
+const NOSE = 0x1a1a1a;
 
-export function buildDogModel(item = 'none') {
+/** coat: 'schnauzer' (gris sal y pimienta) o 'blanca' (Lulu, la perrita blanca de Denver). */
+export function buildDogModel(item = 'none', coat = 'schnauzer') {
+  const [GREY, DARK, LIGHT, BEARD] = coat === 'blanca' ? [0xf6f6f8, 0xe3e5ea, 0xffffff, 0xffffff] : [0x8d939c, 0x4b4f58, 0xdfe3e8, 0xf1f3f5];
   const root = new THREE.Group();
   const g = new THREE.Group(); root.add(g);
 
@@ -61,9 +63,9 @@ export function buildDogModel(item = 'none') {
 }
 
 export class Dog {
-  constructor(scene, world, item = 'none') {
-    this.scene = scene; this.world = world;
-    const m = buildDogModel(item); this.model = m.group; this.anim = m.animate; scene.add(this.model);
+  constructor(scene, world, item = 'none', coat = 'schnauzer') {
+    this.scene = scene; this.world = world; this.coat = coat;
+    const m = buildDogModel(item, coat); this.model = m.group; this.anim = m.animate; scene.add(this.model);
     this.pos = new THREE.Vector3(); this.facing = 0; this.speed01 = 0;
     this.follow = true; this.wagT = 0; this.sniffTarget = null; this.hearts = [];
     this.item = item;
@@ -73,7 +75,7 @@ export class Dog {
   setItem(item) {
     if (item === this.item) return;
     this.scene.remove(this.model);
-    const m = buildDogModel(item); this.model = m.group; this.anim = m.animate; this.item = item; this.scene.add(this.model);
+    const m = buildDogModel(item, this.coat); this.model = m.group; this.anim = m.animate; this.item = item; this.scene.add(this.model);
   }
 
   /** Acariciar: mueve la cola y salen corazones. */

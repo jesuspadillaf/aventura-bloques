@@ -104,6 +104,14 @@ STYLES.tarantella = {
   prog: ['Am', 'Am', 'Dm', 'E', 'Am', 'Dm', 'E', 'Am'],
   melody: [[81, 79, 81, 84, 81, 79], [77, 76, 77, 81, 77, 76], [74, 77, 81, 77, 74, 77], [76, 80, 83, 80, 76, 80], [81, 84, 88, 84, 81, 79], [77, 81, 86, 81, 77, 74], [76, 80, 83, 88, 83, 80], [81, 76, 72, 69, null, null]],
 };
+STYLES.bluegrass = {
+  // Bluegrass original en sol mayor (4/4, alegre): banjo, bajo y rasgueo. No copia ninguna canción existente.
+  eighth: 0.125, per: 8, bars: 8, pluck: true,
+  chords: { G: { bass: [43, 50], stab: [55, 59, 62] }, C: { bass: [48, 55], stab: [55, 60, 64] }, D: { bass: [50, 57], stab: [54, 57, 62] } },
+  prog: ['G', 'G', 'C', 'G', 'G', 'C', 'D', 'G'],
+  melody: [[86, 83, 79, 83, 86, 88, 86, null], [83, 79, 76, 79, 83, 86, 83, null], [84, 88, 91, 88, 84, 79, 84, null], [83, 86, 79, 83, 86, 83, 79, null],
+    [86, 88, 91, 88, 86, 83, 86, null], [84, 81, 84, 88, 84, 81, 79, null], [81, 86, 90, 86, 81, 78, 81, null], [79, 83, 86, 91, 86, 83, 79, null]],
+};
 let style = STYLES.polka, styleName = 'polka';
 let timer = null, nextT = 0, step = 0, loopsLeft = 0, playing = false;
 let accordionGain = null;
@@ -125,7 +133,12 @@ function accordion(m, t, dur) {
 function scheduleStep(t) {
   const E = style.eighth, per = style.per, bar = Math.floor(step / per) % style.bars, beat = step % per, d = t - ctx.currentTime;
   const ch = style.chords[style.prog[bar]];
-  if (styleName === 'joropo' || styleName === 'tarantella') {
+  if (styleName === 'bluegrass') {
+    if (beat % 4 === 0) tone(hz(ch.bass[0]), E * 3, { type: 'triangle', vol: 0.45, delay: d, bus: musBus });
+    if (beat % 4 === 2) tone(hz(ch.bass[1]), E * 3, { type: 'triangle', vol: 0.4, delay: d, bus: musBus });
+    if (beat % 2 === 1) ch.stab.forEach((m, i) => tone(hz(m), E * 0.7, { type: 'triangle', vol: 0.06, delay: d + i * 0.008, bus: musBus }));
+    noise(0.03, { vol: beat % 2 ? 0.05 : 0.025, hp: 7000, delay: d, bus: musBus });
+  } else if (styleName === 'joropo' || styleName === 'tarantella') {
     if (beat === 0 || beat === 3) tone(hz(ch.bass[beat === 0 ? 0 : 1]), E * 2.2, { type: 'triangle', vol: 0.45, delay: d, bus: musBus });          // bajo
     if (beat === 1 || beat === 2 || beat === 4 || beat === 5) ch.stab.forEach((m, i) => tone(hz(m), E * 0.6, { type: 'triangle', vol: 0.06, delay: d + i * 0.01, bus: musBus })); // cuatro
     noise(0.04, { vol: beat % 3 === 0 ? 0.08 : 0.04, hp: 6500, delay: d, bus: musBus });                                                                                       // maracas

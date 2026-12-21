@@ -5,7 +5,7 @@ export const MAX_PLAYERS = 10;
 
 function newProfile(id, level, name = '') {
   return { id, name, level, lang: 'es', coins: 0, stars: 0, look: {}, skills: {}, stickers: [], owned: [], decor: [], dogItem: 'none',
-    mis: { done: {}, started: {}, prog: {} }, mis2: { done: {}, started: {}, prog: {} }, mis3: { done: {}, started: {}, prog: {} }, mis4: { done: {}, started: {}, prog: {} }, museo: [], zonesSeen: [], bought: 0, firstTries: 0 };
+    mis: { done: {}, started: {}, prog: {} }, mis2: { done: {}, started: {}, prog: {} }, mis3: { done: {}, started: {}, prog: {} }, mis4: { done: {}, started: {}, prog: {} }, mis5: { done: {}, started: {}, prog: {} }, museo: [], zonesSeen: [], bought: 0, firstTries: 0 };
 }
 function defaults() {
   return {
@@ -42,6 +42,7 @@ export function load() {
           q.mis2 = Object.assign({ done: {}, started: {}, prog: {} }, p.mis2 || {});
           q.mis3 = Object.assign({ done: {}, started: {}, prog: {} }, p.mis3 || {});
           q.mis4 = Object.assign({ done: {}, started: {}, prog: {} }, p.mis4 || {});
+          q.mis5 = Object.assign({ done: {}, started: {}, prog: {} }, p.mis5 || {});
           q.museo = Array.isArray(p.museo) ? p.museo : [];
           return q;
         });

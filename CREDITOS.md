@@ -34,5 +34,13 @@ Todas las fotos vienen de Wikimedia Commons con licencias libres. Se reducen de 
 | El carretto siciliano (`si_carretto.jpg`) | Giacomo Palermo | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:CARRETTO_SICILIANO_(in_siciliano_carrettu).jpg |
 | El Valle de los Templos (`si_templi.jpg`) | Cayambe | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Valle_dei_Templi_%E2%80%93_Temple_of_Concordia_2024a.jpg |
 | El volcán Etna (`si_etna.jpg`) | gnuckx | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Etna_Volcano-Sicily-Italy_-_Creative_Commons_by_gnuckx_(4051779830).jpg |
+| El Capitolio de Colorado (`de_capitolio.jpg`) | xiquinhosilva | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Colorado_State_Capitol_-_54046260184.jpg |
+| Coors Field (`de_coors.jpg`) | DimiTalen | CC0 | https://commons.wikimedia.org/wiki/File:4th_of_July_Colorado_Rockies_-_Arizona_Diamondbacks_game,_Coors_Field,_Denver,_2009.jpg |
+| Empower Field at Mile High (`de_empower.jpg`) | MhcL947 | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Empower_Field_at_Mile_High,_2025.jpg |
+| Ball Arena (`de_ball.jpg`) | MhcL947 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Ball_Arena_Denver_GSW@DEN.jpg |
+| Red Rocks (`de_redrocks.jpg`) | Brian W. Schaller | Free Art License 1.3 | https://commons.wikimedia.org/wiki/File:A242,_Red_Rocks_Amphitheatre,_Denver,_Colorado,_USA,_2008.JPG |
+| Union Station (`de_union.jpg`) | Chris Mitchell | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Union_Station_Denver.jpg |
+| Denver y las Rocosas (`de_rocosas.jpg`) | Justusco | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Mount_Blue_Sky_with_Denver_Skyline,_Colorado_(US).jpg |
+| Un alce de las Rocosas (`de_elk.jpg`) | NPS Natural Resources | Public domain | https://commons.wikimedia.org/wiki/File:Elk_in_Rocky_Mountain_National_Park_(30905165204).jpg |
 
 Licencias: CC0 (dominio público), CC BY y CC BY-SA (https://creativecommons.org/licenses/). Las fotos reducidas pueden ser recortes o versiones de menor tamaño de las originales.

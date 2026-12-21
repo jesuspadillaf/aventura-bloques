@@ -38,11 +38,13 @@ import { TITLES as TITLES_SA } from './missions.js';
 import { TITLES as TITLES_SCL } from './santiagoMissions.js';
 import { TITLES as TITLES_GY } from './guayanaMissions.js';
 import { TITLES as TITLES_IT } from './italiaMissions.js';
+import { TITLES as TITLES_DEN } from './denverMissions.js';
 const WORLDS = {
   sanantonio: { name: '🌵 San Antonio', titles: TITLES_SA, key: 'mis' },
   santiago: { name: '🏔️ Santiago de Chile', titles: TITLES_SCL, key: 'mis2' },
   guayana: { name: '🌴 Puerto Ordaz', titles: TITLES_GY, key: 'mis3' },
   italia: { name: '🇮🇹 Italia', titles: TITLES_IT, key: 'mis4' },
+  denver: { name: '🏔️ Denver', titles: TITLES_DEN, key: 'mis5' },
 };
 const missionCount = (p, w) => Object.keys((p[WORLDS[w].key] || {}).done || {}).length;
 /** Lista de misiones de un mundo: cuáles ya están hechas y cuál sigue. */
@@ -58,14 +60,14 @@ export function openMissionList(profile, world) {
   openSheet(`📋 Misiones de ${W.name.replace(/^\S+\s/, '')}`, `${rows}<p style="font-size:19px;margin:10px 0 0;text-align:center">${all ? '🎓 ¡Terminaste todas! Ya tienes tu diploma.' : 'Habla con Mamá y sigue la flecha para encontrar la misión que falta.'}</p>`);
 }
 export function openWorlds(data, current) {
-  const go = (id) => { location.href = location.pathname + (id === 'santiago' ? '?mundo=santiago' : id === 'guayana' ? '?mundo=guayana' : id === 'italia' ? '?mundo=italia' : ''); };
+  const go = (id) => { location.href = location.pathname + (id === 'santiago' ? '?mundo=santiago' : id === 'guayana' ? '?mundo=guayana' : id === 'italia' ? '?mundo=italia' : id === 'denver' ? '?mundo=denver' : ''); };
   const p = data.profiles[data.active];
   const card = (id, cls) => {
     const n = missionCount(p, id), here = id === current;
     return `<div style="display:flex;flex-direction:column;gap:8px"><button class="mbtn ${cls}" data-w="${id}" style="min-height:110px;flex-direction:column">${WORLDS[id].name}<small>${here ? 'Estás aquí' : '¡Viajar!'} · ${n === 6 ? '🎓 6/6 misiones' : n + '/6 misiones'}</small></button>
       <button class="mbtn gray" data-m="${id}" style="min-height:52px;font-size:19px">📋 Ver misiones</button></div>`;
   };
-  const s = openSheet('🌎 Elige un mundo', `<div class="sgrid">${card('sanantonio', 'g')}${card('santiago', 'y')}${card('guayana', 'b')}${card('italia', 'p')}</div>`);
+  const s = openSheet('🌎 Elige un mundo', `<div class="sgrid">${card('sanantonio', 'g')}${card('santiago', 'y')}${card('guayana', 'b')}${card('italia', 'p')}${card('denver', 'r')}</div>`);
   s.body.querySelectorAll('[data-w]').forEach((b) => { b.onclick = () => { if (b.dataset.w === current) { s.close(); return; } sfx.pop(); go(b.dataset.w); }; });
   s.body.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => { sfx.pop(); openMissionList(p, b.dataset.m); }; });
 }
@@ -206,7 +208,7 @@ export async function openParent(data, onChange) {
       <h3>Nivel e idioma de los retos</h3>
       <div class="row"><button class="mbtn b ${p.level === 'A' ? 'sel' : ''}" data-lv="A">A · 7 años</button><button class="mbtn b ${p.level === 'B' ? 'sel' : ''}" data-lv="B">B · 11 años</button>
       ${['es', 'en', 'bi'].map((l) => `<button class="mbtn p ${p.lang === l ? 'sel' : ''}" data-lg="${l}">${{ es: 'Español', en: 'English', bi: 'Bilingüe' }[l]}</button>`).join('')}</div>
-      <h3>Resumen</h3><div>🪙 ${p.coins} · ⭐ ${p.stars} · Misiones: ${done}/6 (San Antonio) · ${Object.keys(p.mis2 ? p.mis2.done : {}).length}/6 (Santiago) · ${Object.keys(p.mis3 ? p.mis3.done : {}).length}/6 (Puerto Ordaz) · ${Object.keys(p.mis4 ? p.mis4.done : {}).length}/6 (Italia) · Calcomanías: ${p.stickers.length}/${STICKERS.length}</div>
+      <h3>Resumen</h3><div>🪙 ${p.coins} · ⭐ ${p.stars} · Misiones: ${done}/6 (San Antonio) · ${Object.keys(p.mis2 ? p.mis2.done : {}).length}/6 (Santiago) · ${Object.keys(p.mis3 ? p.mis3.done : {}).length}/6 (Puerto Ordaz) · ${Object.keys(p.mis4 ? p.mis4.done : {}).length}/6 (Italia) · ${Object.keys(p.mis5 ? p.mis5.done : {}).length}/6 (Denver) · Calcomanías: ${p.stickers.length}/${STICKERS.length}</div>
       <h3>Práctica por habilidad (nivel ${p.level})</h3>
       <table class="tbl"><tr><th>Habilidad</th><th>Grado</th><th>Retos</th><th>Aciertos al 1.er intento</th></tr>${rows}</table>
       <h3>Para repasar</h3><div>${weakNames.length ? '⚠️ ' + weakNames.join(', ') : 'Aún no hay habilidades con dificultad marcada (se muestran tras 3 retos).'}</div>

@@ -1,5 +1,5 @@
 // Service worker: guarda todo la primera vez para jugar sin internet. Sube VERSION cuando cambies archivos.
-const VERSION = 'bloques-v10';
+const VERSION = 'bloques-v11';
 const FILES = [
   "./",
   "fotos/gy_cachamay.jpg",
@@ -32,6 +32,14 @@ const FILES = [
   "fotos/si_etna.jpg",
   "fotos/si_municipio.jpg",
   "fotos/si_templi.jpg",
+  "fotos/de_ball.jpg",
+  "fotos/de_capitolio.jpg",
+  "fotos/de_coors.jpg",
+  "fotos/de_elk.jpg",
+  "fotos/de_empower.jpg",
+  "fotos/de_redrocks.jpg",
+  "fotos/de_rocosas.jpg",
+  "fotos/de_union.jpg",
   "icons/apple-touch-icon.png",
   "icons/icon-192.png",
   "icons/icon-512.png",
@@ -49,6 +57,10 @@ const FILES = [
   "src/content/italia.js",
   "src/italiaMissions.js",
   "src/world/italia.js",
+  "src/content/fotos_den.js",
+  "src/content/denver.js",
+  "src/denverMissions.js",
+  "src/world/denver.js",
   "src/content/en.js",
   "src/content/fotos.js",
   "src/fotos.js",
