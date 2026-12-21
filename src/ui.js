@@ -2,7 +2,7 @@
 import { speak, stopSpeech } from './speech.js';
 import { sfx } from './audio.js';
 import { save } from './save.js';
-import { SKIN_TONES, HAIR_COLORS, HAIR_STYLES, SHIRT_COLORS, BOTTOM_COLORS, ACCESSORIES, DOG_ITEMS } from './config.js';
+import { BOY_STYLES, SKIN_TONES, HAIR_COLORS, HAIR_STYLES, SHIRT_COLORS, BOTTOM_COLORS, ACCESSORIES, DOG_ITEMS } from './config.js';
 
 const $ = (id) => document.getElementById(id);
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
@@ -74,13 +74,13 @@ export function createMinimap(world, size = 124) {
 }
 
 // ---------- personalización ----------
-const TABS = [['hair', '💇', 'Pelo'], ['clothes', '👚', 'Ropa'], ['acc', '🎀', 'Accesorio'], ['skin', '🧑', 'Piel'], ['dog', '🐶', 'Perrito']];
+const TABS = [['body', '🧒', 'Personaje'], ['hair', '💇', 'Pelo'], ['clothes', '👚', 'Ropa'], ['acc', '🎀', 'Accesorio'], ['skin', '🧑', 'Piel'], ['dog', '🐶', 'Perrito']];
 const UNLOCK_ALL = new URLSearchParams(location.search).has('todo'); // ?todo=1 para probar todo
 
 export function openCustomizer(profile, dogState, { onChange, onClose }) {
   const panel = $('panel'); panel.style.display = 'flex';
   profile.owned = profile.owned || [];
-  let tab = 'hair';
+  let tab = 'body';
   const owned = (key, price) => UNLOCK_ALL || price === 0 || profile.owned.includes(key);
   const look = () => profile.look;
   const set = (patch) => { Object.assign(profile.look, patch); save(); onChange(); render(); };
@@ -97,14 +97,18 @@ export function openCustomizer(profile, dogState, { onChange, onClose }) {
   function render() {
     const L = look();
     let body = '';
-    if (tab === 'hair') {
+    const boy = L.sex === 'boy';
+    if (tab === 'body') {
+      body += '<h4>¿Quién eres?</h4><div class="grid2">' + chip('👧 Niña', 'sex:girl', 0, !boy) + chip('👦 Niño', 'sex:boy', 0, boy) + '</div>';
+    } else if (tab === 'hair') {
       body += '<h4>Color</h4><div class="grid2">' + HAIR_COLORS.map((h) => swatch(h.c, 'hair:' + h.c, h.price, L.hair === h.c)).join('') + '</div>';
-      body += '<h4>Peinado</h4><div class="grid2">' + HAIR_STYLES.map((s) => chip(s.name, 'style:' + s.id, s.price, L.hairStyle === s.id)).join('') + '</div>';
+      body += '<h4>Peinado</h4><div class="grid2">' + HAIR_STYLES.filter((s) => boy ? BOY_STYLES.includes(s.id) : !['puas', 'flequillo'].includes(s.id)).map((s) => chip(s.name, 'style:' + s.id, s.price, L.hairStyle === s.id)).join('') + '</div>';
     } else if (tab === 'clothes') {
       body += '<h4>Camiseta</h4><div class="grid2">' + SHIRT_COLORS.map((h) => swatch(h.c, 'shirt:' + h.c, h.price, L.shirt === h.c)).join('') + '</div>';
+      body += '<h4>Camisetas de fútbol ⚽ (gratis)</h4><div class="grid2">' + chip('Sin camiseta', 'jersey:none', 0, !L.jersey) + chip('⚽ Messi · Inter Miami', 'jersey:miami', 0, L.jersey === 'miami') + chip('⚽ Barça', 'jersey:barca', 0, L.jersey === 'barca') + '</div>';
       body += '<h4>Short</h4><div class="grid2">' + BOTTOM_COLORS.map((h) => swatch(h.c, 'bottom:' + h.c, h.price, L.bottom === h.c)).join('') + '</div>';
     } else if (tab === 'acc') {
-      body += '<div class="grid2">' + ACCESSORIES.map((a) => chip(a.icon + ' ' + a.name, 'acc:' + a.id, a.price, (L.accessory || 'none') === a.id)).join('') + '</div>';
+      body += '<div class="grid2">' + ACCESSORIES.filter((a) => !(boy && (a.id === 'lazo' || a.id === 'corona'))).map((a) => chip(a.icon + ' ' + a.name, 'acc:' + a.id, a.price, (L.accessory || 'none') === a.id)).join('') + '</div>';
     } else if (tab === 'skin') {
       body += '<div class="grid2">' + SKIN_TONES.map((c) => swatch(c, 'skin:' + c, 0, L.skin === c)).join('') + '</div>';
     } else {
@@ -120,7 +124,9 @@ export function openCustomizer(profile, dogState, { onChange, onClose }) {
         if (b.classList.contains('lock')) { sfx.oops(); showMsg('🔒 Aún no lo tienes. ¡Gana monedas con los retos!'); return; }
         sfx.pop();
         const [kind, val] = b.dataset.k.split(':');
-        if (kind === 'hair') set({ hair: +val }); else if (kind === 'style') set({ hairStyle: val });
+        if (kind === 'sex') set(val === 'boy' ? { sex: 'boy', hairStyle: BOY_STYLES.includes(L.hairStyle) ? L.hairStyle : 'corto', accessory: ['lazo', 'corona'].includes(L.accessory) ? 'none' : L.accessory } : { sex: 'girl', hairStyle: BOY_STYLES.slice(1).includes(L.hairStyle) ? 'coletas' : L.hairStyle });
+        else if (kind === 'jersey') set({ jersey: val === 'none' ? null : val });
+        else if (kind === 'hair') set({ hair: +val }); else if (kind === 'style') set({ hairStyle: val });
         else if (kind === 'shirt') set({ shirt: +val }); else if (kind === 'bottom') set({ bottom: +val });
         else if (kind === 'skin') set({ skin: +val }); else if (kind === 'acc') set({ accessory: val });
         else if (kind === 'dog') { dogState.item = val; profile.dogItem = val; save(); onChange(); render(); }

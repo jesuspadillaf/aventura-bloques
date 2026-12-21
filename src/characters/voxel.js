@@ -11,6 +11,23 @@ export function mat(color) {
 
 const unit = new THREE.BoxGeometry(1, 1, 1);
 
+// Número 10 para la espalda de las camisetas de fútbol (sin escudos ni marcas: solo colores y número).
+const numTex = new Map();
+function numberPlane(txt, color) {
+  let t = numTex.get(txt + color);
+  if (!t) {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 128; const g = c.getContext('2d');
+    g.fillStyle = '#' + color.toString(16).padStart(6, '0'); g.font = '900 96px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 64, 70);
+    t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; numTex.set(txt + color, t);
+  }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), new THREE.MeshBasicMaterial({ map: t, transparent: true }));
+  m.rotation.y = Math.PI; return m;
+}
+export const JERSEYS = {
+  miami: { shirt: 0xf5a0c4, bottom: 0x1b1b1f, num: 0x1b1b1f },
+  barca: { shirt: 0x004d98, bottom: 0x1b2a5c, stripe: 0xa50044, num: 0xedbb00 },
+};
+
 /** Un bloque de tamaño (w,h,d) con su centro en (x,y,z). */
 export function block(w, h, d, color, x = 0, y = 0, z = 0, shadow = true) {
   const m = new THREE.Mesh(unit, mat(color));
@@ -30,6 +47,8 @@ export function buildPerson(opts = {}) {
     shirt: COLORS.pink, bottom: COLORS.blue, skin: COLORS.skin, hair: COLORS.hairBrown,
     hairStyle: 'coletas', shoes: COLORS.yellow, accessory: 'none', accColor: 0xff3b3b, dress: false, beard: false, height: 1,
   }, opts);
+  const J = JERSEYS[o.jersey];
+  if (J) { o.shirt = J.shirt; o.bottom = J.bottom; o.dress = false; }
   const root = new THREE.Group();
   const g = new THREE.Group(); g.scale.setScalar(o.height); root.add(g);
 
@@ -42,9 +61,14 @@ export function buildPerson(opts = {}) {
   if (o.dress) g.add(block(0.92, 0.55, 0.55, o.bottom, 0, 0.62, 0));
   else g.add(block(0.74, 0.2, 0.4, o.bottom, 0, 0.7, 0));
   g.add(block(0.74, 0.5, 0.4, o.shirt, 0, 1.05, 0));
+  if (J) {
+    if (J.stripe) for (const sx of [-0.148, 0.148]) g.add(block(0.148, 0.5, 0.42, J.stripe, sx, 1.05, 0, false));
+    else g.add(block(0.76, 0.06, 0.42, 0x1b1b1f, 0, 1.28, 0, false));
+    const n = numberPlane('10', J.num); n.position.set(0, 1.05, -0.212); g.add(n);
+  }
 
   const armL = new THREE.Group(); armL.position.set(-0.5, 1.26, 0);
-  armL.add(block(0.24, 0.3, 0.26, o.shirt, 0, -0.1, 0));
+  armL.add(block(0.24, 0.3, 0.26, J && J.stripe ? J.stripe : o.shirt, 0, -0.1, 0));
   armL.add(block(0.22, 0.34, 0.24, o.skin, 0, -0.42, 0));
   const armR = armL.clone(); armR.position.x = 0.5;
   g.add(armL, armR);
@@ -61,7 +85,12 @@ export function buildPerson(opts = {}) {
   // ---- peinados
   const H = o.hair, st = o.hairStyle;
   head.add(block(0.62, 0.16, 0.58, H, 0, 0.3, -0.02));                       // pelo arriba
-  if (st === 'corto') {
+  if (st === 'puas') {
+    head.add(block(0.62, 0.3, 0.1, H, 0, 0.14, -0.3));
+    for (const px of [-0.2, 0, 0.2]) head.add(block(0.14, 0.2, 0.14, H, px, 0.46, 0));
+  } else if (st === 'flequillo') {
+    head.add(block(0.62, 0.3, 0.1, H, 0, 0.14, -0.3)); head.add(block(0.58, 0.12, 0.08, H, 0, 0.22, 0.28));
+  } else if (st === 'corto') {
     head.add(block(0.62, 0.3, 0.1, H, 0, 0.14, -0.3));
   } else {
     head.add(block(0.62, 0.42, 0.14, H, 0, 0.08, -0.3));                     // pelo atrás

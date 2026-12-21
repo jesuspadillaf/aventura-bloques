@@ -44,7 +44,9 @@ export const HAIR_COLORS = [
   { c: 0x5a3320, price: 0 }, { c: 0x1c1410, price: 0 }, { c: 0xd9a441, price: 0 }, { c: 0xb5451b, price: 0 },
   { c: 0xff4fa3, price: 30 }, { c: 0x2d9cff, price: 30 }, { c: 0xa855f7, price: 30 },
 ];
+export const BOY_STYLES = ['corto', 'puas', 'flequillo'];
 export const HAIR_STYLES = [
+  { id: 'puas', name: 'Puntas', price: 0 }, { id: 'flequillo', name: 'Flequillo', price: 0 },
   { id: 'coletas', name: 'Coletas', price: 0 }, { id: 'cola', name: 'Cola', price: 0 }, { id: 'suelto', name: 'Suelto', price: 0 },
   { id: 'mono', name: 'Moño', price: 0 }, { id: 'corto', name: 'Corto', price: 0 },
 ];

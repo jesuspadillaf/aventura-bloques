@@ -1,5 +1,5 @@
 // Service worker: guarda todo la primera vez para jugar sin internet. Sube VERSION cuando cambies archivos.
-const VERSION = 'bloques-v9';
+const VERSION = 'bloques-v10';
 const FILES = [
   "./",
   "fotos/gy_cachamay.jpg",
