@@ -7,6 +7,8 @@ import { createKeyboardControls } from './controls/keyboard.js';
 import { build as buildSanAntonio } from './world/sanantonio.js';
 import { build as buildSantiago } from './world/santiago.js';
 import { createMissions as createSantiagoMissions } from './santiagoMissions.js';
+import { build as buildGuayana } from './world/guayana.js';
+import { createMissions as createGuayanaMissions } from './guayanaMissions.js';
 import { Player } from './player.js';
 import { FollowCamera } from './camera.js';
 import { Dog } from './characters/dog.js';
@@ -21,9 +23,10 @@ import { applyDecor } from './decor.js';
 import { showDiploma } from './diploma.js';
 import { setRewardHook, giveSticker } from './play.js';
 
-const SANTIAGO = new URLSearchParams(location.search).get('mundo') === 'santiago';
-const MUNDO = SANTIAGO ? 'santiago' : 'sanantonio';
-const MUSIC = SANTIAGO ? 'cueca' : 'polka';
+const MUNDO_Q = new URLSearchParams(location.search).get('mundo');
+const MUNDO = MUNDO_Q === 'santiago' ? 'santiago' : MUNDO_Q === 'guayana' ? 'guayana' : 'sanantonio';
+const SANTIAGO = MUNDO === 'santiago', GUAYANA = MUNDO === 'guayana';
+const MUSIC = { santiago: 'cueca', guayana: 'joropo', sanantonio: 'polka' }[MUNDO];
 const data = load();
 const input = {
   moveX: 0, moveY: 0, keyX: 0, keyY: 0, keyLook: 0, touchMag: 0,
@@ -47,14 +50,14 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 500);
 
-const world = SANTIAGO ? buildSantiago(scene) : buildSanAntonio(scene);
+const world = GUAYANA ? buildGuayana(scene) : SANTIAGO ? buildSantiago(scene) : buildSanAntonio(scene);
 const player = new Player(scene, world, activeP().look);
 player.pos.set(world.spawn.x, 0, world.spawn.z);
 const cam = new FollowCamera(camera, world.colliders);
 cam.yaw = 0.5;
 
 // ---- Personajes del mundo
-const npcs = (SANTIAGO ? ['mom', 'dad', 'sister', 'abuela', 'abuelo', 'tia', 'tia2'] : ['mom', 'dad', 'sister']).map((k) => new Npc(scene, k, N()[k], 0, -8, 0));
+const npcs = (GUAYANA ? ['mom', 'dad', 'sister', 'guarda'] : SANTIAGO ? ['mom', 'dad', 'sister', 'abuela', 'abuelo', 'tia', 'tia2'] : ['mom', 'dad', 'sister']).map((k) => new Npc(scene, k, N()[k], 0, -8, 0));
 npcs.forEach((n) => { n.col = { minX: 0, maxX: 0, minZ: 0, maxZ: 0, h: 99 }; world.colliders.push(n.col); });
 const SAY_SA = {
   mom: (me) => [`¡Hola, ${me}! Hoy hace un día precioso en San Antonio.`, `¿Ya le diste de comer a ${N().dog}?`],
@@ -70,7 +73,13 @@ const SAY_SCL = {
   tia: (me) => [`¡Hola, ${me}! Lastarria es mi barrio favorito.`],
   tia2: (me) => [`¡Hola, ${me}! Desde el tobogán se ve todo Santiago.`],
 };
-const SAY = SANTIAGO ? SAY_SCL : SAY_SA;
+const SAY_GY = {
+  mom: (me) => [`¡Hola, ${me}! Puerto Ordaz está en el estado Bolívar, en Venezuela.`, 'Prende la radio para escuchar joropo.'],
+  dad: (me) => [`¡Hola, ${me}! El Orinoco es dorado y el Caroní es oscuro: ¡mira cómo se juntan!`, 'Cruza los puentes con cuidado.'],
+  sister: (me) => [`¡Hola, ${me}! Al fondo se ven los tepuyes y el Salto Ángel, la cascada más alta del mundo.`, 'Busca chigüires y guacamayas por los parques.'],
+  guarda: (me) => [`¡Hola, ${me}! La represa de Macagua da luz a muchas casas de Venezuela.`, 'En el estado Bolívar hay selva, ríos y montañas con la cima plana.'],
+};
+const SAY = GUAYANA ? SAY_GY : SANTIAGO ? SAY_SCL : SAY_SA;
 
 // ---- El perrito
 const dog = new Dog(scene, world, activeP().dogItem || 'none');
@@ -109,7 +118,7 @@ function applyNames() {
 }
 
 // ---- Misiones
-const missions = (SANTIAGO ? createSantiagoMissions : createMissions)({
+const missions = (GUAYANA ? createGuayanaMissions : SANTIAGO ? createSantiagoMissions : createMissions)({
   scene, world, player, dog, npcs, cam,
   profile: activeP, names: N, playerName: () => profileName(data.active),
   lock, isBusy: isFrozen,
@@ -205,7 +214,7 @@ function labelOf(it) {
 async function act(it) {
   if (!it) { sfx.pop(); return; }
   if (it.run) { if (it.modal) await lock(it.run); else await it.run(); return; }
-  if (it.id === 'radio') { const on = toggleMusic(MUSIC); showMsg(on ? (SANTIAGO ? '🥁 ¡Cueca chilena!' : '🎶 ¡Música de la fiesta!') : '🔇 Radio apagada'); }
+  if (it.id === 'radio') { const on = toggleMusic(MUSIC); showMsg(on ? (GUAYANA ? '🪗 ¡Joropo venezolano!' : SANTIAGO ? '🥁 ¡Cueca chilena!' : '🎶 ¡Música de la fiesta!') : '🔇 Radio apagada'); }
   else if (it.id === 'shop') {
     modalN++; sfx.ding();
     openShop({ profile: activeP, onClose: () => { modalN--; refreshHud(); }, onBought: () => { refreshHud(); applyDecor(scene, world, activeP(), decorStore); } });

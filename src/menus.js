@@ -2,7 +2,7 @@
 import { openSheet, ask, tell, injectModalCss } from './modal.js';
 import { save, profileName, resetProfile, addPlayer, removePlayer, MAX_PLAYERS } from './save.js';
 import { allMissionsDone } from './diploma.js';
-import { STICKERS } from './content/stickers.js';
+import { STICKERS, ALBUMS } from './content/stickers.js';
 import { SKILLS, skillsFor, skillState, accuracy } from './learning/engine.js';
 import { T, numOptions, eq } from './learning/generators.js';
 import { HAIR_COLORS, SHIRT_COLORS, BOTTOM_COLORS, ACCESSORIES, DOG_ITEMS } from './config.js';
@@ -36,9 +36,11 @@ export function showStart(data, { onPlay, onNames, onPlayers, world = 'sanantoni
 // ---------- mundos ----------
 import { TITLES as TITLES_SA } from './missions.js';
 import { TITLES as TITLES_SCL } from './santiagoMissions.js';
+import { TITLES as TITLES_GY } from './guayanaMissions.js';
 const WORLDS = {
   sanantonio: { name: '🌵 San Antonio', titles: TITLES_SA, key: 'mis' },
   santiago: { name: '🏔️ Santiago de Chile', titles: TITLES_SCL, key: 'mis2' },
+  guayana: { name: '🌴 Puerto Ordaz', titles: TITLES_GY, key: 'mis3' },
 };
 const missionCount = (p, w) => Object.keys((p[WORLDS[w].key] || {}).done || {}).length;
 /** Lista de misiones de un mundo: cuáles ya están hechas y cuál sigue. */
@@ -54,14 +56,14 @@ export function openMissionList(profile, world) {
   openSheet(`📋 Misiones de ${W.name.replace(/^\S+\s/, '')}`, `${rows}<p style="font-size:19px;margin:10px 0 0;text-align:center">${all ? '🎓 ¡Terminaste todas! Ya tienes tu diploma.' : 'Habla con Mamá y sigue la flecha para encontrar la misión que falta.'}</p>`);
 }
 export function openWorlds(data, current) {
-  const go = (id) => { location.href = location.pathname + (id === 'santiago' ? '?mundo=santiago' : ''); };
+  const go = (id) => { location.href = location.pathname + (id === 'santiago' ? '?mundo=santiago' : id === 'guayana' ? '?mundo=guayana' : ''); };
   const p = data.profiles[data.active];
   const card = (id, cls) => {
     const n = missionCount(p, id), here = id === current;
     return `<div style="display:flex;flex-direction:column;gap:8px"><button class="mbtn ${cls}" data-w="${id}" style="min-height:110px;flex-direction:column">${WORLDS[id].name}<small>${here ? 'Estás aquí' : '¡Viajar!'} · ${n === 6 ? '🎓 6/6 misiones' : n + '/6 misiones'}</small></button>
       <button class="mbtn gray" data-m="${id}" style="min-height:52px;font-size:19px">📋 Ver misiones</button></div>`;
   };
-  const s = openSheet('🌎 Elige un mundo', `<div class="sgrid">${card('sanantonio', 'g')}${card('santiago', 'y')}</div>`);
+  const s = openSheet('🌎 Elige un mundo', `<div class="sgrid">${card('sanantonio', 'g')}${card('santiago', 'y')}${card('guayana', 'b')}</div>`);
   s.body.querySelectorAll('[data-w]').forEach((b) => { b.onclick = () => { if (b.dataset.w === current) { s.close(); return; } sfx.pop(); go(b.dataset.w); }; });
   s.body.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => { sfx.pop(); openMissionList(p, b.dataset.m); }; });
 }
@@ -107,7 +109,7 @@ export function openPlayers(data, { title = '👥 ¿Quién juega?' } = {}) {
 export function openNames(data, { firstRun = false } = {}) {
   return new Promise((resolve) => {
     const S = data.settings, N = S.names;
-    const F = [['title', 'Título del juego', S], ['sister', 'Hermana mayor', N], ['mom', 'Mamá', N], ['dad', 'Papá', N], ['abuela', 'Abuela', N], ['abuelo', 'Abuelo', N], ['tia', 'Tía', N], ['tia2', 'Tía menor', N], ['dog', 'Perrito', N]];
+    const F = [['title', 'Título del juego', S], ['sister', 'Hermana mayor', N], ['guarda', 'Guardaparque', N], ['mom', 'Mamá', N], ['dad', 'Papá', N], ['abuela', 'Abuela', N], ['abuelo', 'Abuelo', N], ['tia', 'Tía', N], ['tia2', 'Tía menor', N], ['dog', 'Perrito', N]];
     const s = openSheet(firstRun ? '¡Bienvenidos! Cuéntanos quiénes juegan' : '⚙️ Ajustes', '', { closable: !firstRun, onClose: () => resolve() });
     const commit = () => {
       s.body.querySelectorAll('.sin[data-k]').forEach((i) => { const [, , o] = F.find((f) => f[0] === i.dataset.k); const v = i.value.trim().slice(0, 20); if (v) o[i.dataset.k] = v; });
@@ -148,12 +150,23 @@ export function openNames(data, { firstRun = false } = {}) {
 }
 
 // ---------- álbum ----------
-export function openAlbum(profile) {
-  const n = profile.stickers.length;
-  const s = openSheet(`📒 Álbum de calcomanías (${n}/${STICKERS.length})`, `<div class="sgrid" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">${STICKERS.map((k) => {
-    const has = profile.stickers.includes(k.id);
-    return `<div class="stk ${has ? '' : 'lock'}"><div class="i">${has ? k.icon : '❔'}</div><b>${has ? k.name : '???'}</b><small>${k.how}</small></div>`;
-  }).join('')}</div>`);
+export function openAlbum(profile, world = 'sanantonio') {
+  let cur = ALBUMS.some((a) => a.id === world) ? world : 'sanantonio';
+  const s = openSheet('📒 Álbum de calcomanías', '');
+  const draw = () => {
+    const list = STICKERS.filter((k) => k.w === cur), got = list.filter((k) => profile.stickers.includes(k.id)).length;
+    s.body.innerHTML = `<div class="row" style="justify-content:center">${ALBUMS.map((a) => {
+      const t = STICKERS.filter((k) => k.w === a.id), g = t.filter((k) => profile.stickers.includes(k.id)).length;
+      return `<button class="mbtn ${a.id === cur ? 'g' : 'gray'}" data-a="${a.id}" style="min-height:58px;flex-direction:column">${a.icon} ${a.name}<small>${g}/${t.length}</small></button>`;
+    }).join('')}</div>
+      <h3 style="text-align:center">${ALBUMS.find((a) => a.id === cur).icon} ${ALBUMS.find((a) => a.id === cur).name}: ${got}/${list.length}</h3>
+      <div class="sgrid" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">${list.map((k) => {
+      const has = profile.stickers.includes(k.id);
+      return `<div class="stk ${has ? '' : 'lock'}"><div class="i">${has ? k.icon : '❔'}</div><b>${has ? k.name : '???'}</b><small>${k.how}</small></div>`;
+    }).join('')}</div>`;
+    s.body.querySelectorAll('[data-a]').forEach((b) => { b.onclick = () => { cur = b.dataset.a; sfx.pop(); draw(); }; });
+  };
+  draw();
   return s;
 }
 
@@ -191,7 +204,7 @@ export async function openParent(data, onChange) {
       <h3>Nivel e idioma de los retos</h3>
       <div class="row"><button class="mbtn b ${p.level === 'A' ? 'sel' : ''}" data-lv="A">A · 7 años</button><button class="mbtn b ${p.level === 'B' ? 'sel' : ''}" data-lv="B">B · 11 años</button>
       ${['es', 'en', 'bi'].map((l) => `<button class="mbtn p ${p.lang === l ? 'sel' : ''}" data-lg="${l}">${{ es: 'Español', en: 'English', bi: 'Bilingüe' }[l]}</button>`).join('')}</div>
-      <h3>Resumen</h3><div>🪙 ${p.coins} · ⭐ ${p.stars} · Misiones: ${done}/6 (San Antonio) · ${Object.keys(p.mis2 ? p.mis2.done : {}).length}/6 (Santiago) · Calcomanías: ${p.stickers.length}/${STICKERS.length}</div>
+      <h3>Resumen</h3><div>🪙 ${p.coins} · ⭐ ${p.stars} · Misiones: ${done}/6 (San Antonio) · ${Object.keys(p.mis2 ? p.mis2.done : {}).length}/6 (Santiago) · ${Object.keys(p.mis3 ? p.mis3.done : {}).length}/6 (Puerto Ordaz) · Calcomanías: ${p.stickers.length}/${STICKERS.length}</div>
       <h3>Práctica por habilidad (nivel ${p.level})</h3>
       <table class="tbl"><tr><th>Habilidad</th><th>Grado</th><th>Retos</th><th>Aciertos al 1.er intento</th></tr>${rows}</table>
       <h3>Para repasar</h3><div>${weakNames.length ? '⚠️ ' + weakNames.join(', ') : 'Aún no hay habilidades con dificultad marcada (se muestran tras 3 retos).'}</div>
@@ -220,7 +233,7 @@ export function openPause(api) {
   q('back').onclick = () => s.close();
   q('cfg').onclick = async () => { await openNames(api.data); api.onNames(); };
   q('ply').onclick = async () => { const i = await openPlayers(api.data); if (i !== null) { s.close(); api.onPlayer(i); } };
-  q('alb').onclick = () => openAlbum(api.profile());
+  q('alb').onclick = () => openAlbum(api.profile(), api.world || 'sanantonio');
   q('mis').onclick = () => openMissionList(api.profile(), api.world || 'sanantonio');
   q('wld').onclick = () => openWorlds(api.data, api.world || 'sanantonio');
   if (q('dip')) q('dip').onclick = () => api.diploma();

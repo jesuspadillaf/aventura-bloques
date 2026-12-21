@@ -186,7 +186,7 @@ export function createMissions(env) {
       sfx.ding(); showMsg('📸 ¡Foto!', 800); await sleep(250);
       const img = await env.capture();
       cam.dist = GAME.camDistance; cam.pitch = GAME.camPitch; env.hideUi(false); dog.follow = true;
-      pr.photo = true; save(); giveSticker(P(), 'foto');
+      pr.photo = true; save(); giveSticker(P(), 'foto_scl');
       await env.photoScreen(img);
     });
     pr.running = false;

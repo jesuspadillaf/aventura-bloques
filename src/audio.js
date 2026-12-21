@@ -90,6 +90,13 @@ const STYLES = {
     melody: [[78, 76, 74, 76, 74, 69], [74, 76, 78, 81, 78, null], [73, 76, 81, 78, 76, 73], [76, 73, 69, 73, null, null], [74, 78, 81, 78, 74, 69], [71, 74, 79, 78, 74, 71], [73, 76, 78, 76, 73, 69], [74, 69, 66, 62, null, null]],
   },
 };
+STYLES.joropo = {
+  // Joropo original en la menor (6/8): arpa, cuatro y maracas. No copia ninguna canción existente.
+  eighth: 0.15, per: 6, bars: 8, pluck: true,
+  chords: { Am: { bass: [33, 40], stab: [57, 60, 64] }, E: { bass: [40, 47], stab: [56, 59, 64] }, Dm: { bass: [38, 45], stab: [57, 62, 65] } },
+  prog: ['Am', 'Am', 'E', 'E', 'Am', 'Dm', 'E', 'Am'],
+  melody: [[76, 72, 69, 72, 76, 81], [79, 76, 72, 76, 72, 69], [71, 68, 71, 74, 76, null], [74, 71, 68, 71, 68, null], [69, 72, 76, 81, 76, 72], [74, 77, 81, 77, 74, 69], [71, 74, 76, 80, 76, 74], [81, 76, 72, 69, null, null]],
+};
 let style = STYLES.polka, styleName = 'polka';
 let timer = null, nextT = 0, step = 0, loopsLeft = 0, playing = false;
 let accordionGain = null;
@@ -111,7 +118,11 @@ function accordion(m, t, dur) {
 function scheduleStep(t) {
   const E = style.eighth, per = style.per, bar = Math.floor(step / per) % style.bars, beat = step % per, d = t - ctx.currentTime;
   const ch = style.chords[style.prog[bar]];
-  if (styleName === 'cueca') {
+  if (styleName === 'joropo') {
+    if (beat === 0 || beat === 3) tone(hz(ch.bass[beat === 0 ? 0 : 1]), E * 2.2, { type: 'triangle', vol: 0.45, delay: d, bus: musBus });          // bajo
+    if (beat === 1 || beat === 2 || beat === 4 || beat === 5) ch.stab.forEach((m, i) => tone(hz(m), E * 0.6, { type: 'triangle', vol: 0.06, delay: d + i * 0.01, bus: musBus })); // cuatro
+    noise(0.04, { vol: beat % 3 === 0 ? 0.08 : 0.04, hp: 6500, delay: d, bus: musBus });                                                                                       // maracas
+  } else if (styleName === 'cueca') {
     if (beat === 0 || beat === 3) { tone(hz(ch.bass[beat === 0 ? 0 : 1]), E * 2.2, { type: 'triangle', vol: 0.45, delay: d, bus: musBus }); tone(70, 0.16, { type: 'sine', vol: 0.5, slideTo: 45, delay: d, bus: musBus }); } // bajo + bombo
     if (beat === 1 || beat === 2 || beat === 4 || beat === 5) ch.stab.forEach((m, i) => tone(hz(m), E * 0.7, { type: 'triangle', vol: 0.07, delay: d + i * 0.012, bus: musBus })); // guitarra rasgueada
     if (beat === 2 || beat === 5) noise(0.05, { vol: 0.09, hp: 2500, delay: d, bus: musBus }); // palmas
@@ -122,7 +133,7 @@ function scheduleStep(t) {
     noise(0.04, { vol: beat % 2 ? 0.06 : 0.035, hp: 6000, delay: d, bus: musBus }); // maracas
   }
   const mel = style.melody[bar][beat];
-  if (mel != null) accordion(mel, t, E * 0.95);
+  if (mel != null) { if (style.pluck) { tone(hz(mel), E * 1.6, { type: 'triangle', vol: 0.2, delay: d, bus: musBus }); tone(hz(mel + 12), E * 0.8, { type: 'sine', vol: 0.07, delay: d, bus: musBus }); } else accordion(mel, t, E * 0.95); }
   step++;
   if (step % (per * style.bars) === 0) {
     loopsLeft--;
@@ -135,7 +146,7 @@ function tick() {
   while (nextT < ctx.currentTime + 0.25) { scheduleStep(nextT); nextT += style.eighth; if (!playing) break; }
 }
 
-/** Empieza la música. loops = veces que repite la melodía (Infinity = hasta apagarla). kind: 'polka' o 'cueca'. */
+/** Empieza la música. loops = veces que repite la melodía (Infinity = hasta apagarla). kind: 'polka', 'cueca' o 'joropo'. */
 export function startMusic(loops = 3, kind = 'polka') {
   const c = ensure(); if (!c) return;
   loopsLeft = loops;

@@ -1,5 +1,5 @@
 // Service worker: guarda todo la primera vez para jugar sin internet. Sube VERSION cuando cambies archivos.
-const VERSION = 'bloques-v6';
+const VERSION = 'bloques-v7';
 const FILES = [
   "./",
   "icons/apple-touch-icon.png",
@@ -24,6 +24,7 @@ const FILES = [
   "src/decor.js",
   "src/diploma.js",
   "src/santiagoMissions.js",
+  "src/guayanaMissions.js",
   "src/learning/challenges.js",
   "src/learning/engine.js",
   "src/learning/generators.js",
@@ -41,6 +42,7 @@ const FILES = [
   "src/world/sanantonio.js",
   "src/world/museo.js",
   "src/world/santiago.js",
+  "src/world/guayana.js",
   "src/world/zones.js",
 ];
 self.addEventListener('install', (e) => {

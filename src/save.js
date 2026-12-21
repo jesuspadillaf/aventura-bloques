@@ -5,14 +5,14 @@ export const MAX_PLAYERS = 10;
 
 function newProfile(id, level, name = '') {
   return { id, name, level, lang: 'es', coins: 0, stars: 0, look: {}, skills: {}, stickers: [], owned: [], decor: [], dogItem: 'none',
-    mis: { done: {}, started: {}, prog: {} }, mis2: { done: {}, started: {}, prog: {} }, museo: [], zonesSeen: [], bought: 0, firstTries: 0 };
+    mis: { done: {}, started: {}, prog: {} }, mis2: { done: {}, started: {}, prog: {} }, mis3: { done: {}, started: {}, prog: {} }, museo: [], zonesSeen: [], bought: 0, firstTries: 0 };
 }
 function defaults() {
   return {
     version: 3,
     settings: {
       title: 'Aventura en Bloques',
-      names: { sister: 'Hermana', mom: 'Mamá', dad: 'Papá', dog: 'Perrito', abuela: 'Abuela', abuelo: 'Abuelo', tia: 'Tía', tia2: 'Tía menor' },
+      names: { guarda: 'Guardaparque', sister: 'Hermana', mom: 'Mamá', dad: 'Papá', dog: 'Perrito', abuela: 'Abuela', abuelo: 'Abuelo', tia: 'Tía', tia2: 'Tía menor' },
       setupDone: false,
     },
     active: 0,
@@ -40,6 +40,7 @@ export function load() {
           q.name = String(p.name || oldNames[id] || ('Jugador ' + (i + 1)));
           q.mis = Object.assign({ done: {}, started: {}, prog: {} }, p.mis || {});
           q.mis2 = Object.assign({ done: {}, started: {}, prog: {} }, p.mis2 || {});
+          q.mis3 = Object.assign({ done: {}, started: {}, prog: {} }, p.mis3 || {});
           q.museo = Array.isArray(p.museo) ? p.museo : [];
           return q;
         });
