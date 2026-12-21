@@ -1,7 +1,9 @@
 // Fotos de referencia: carteles 📷 en el mundo; al tocarlos se ve una foto real del lugar, con su autoría.
 import * as THREE from '../lib/three.module.js';
 import { block } from './characters/voxel.js';
-import { FOTOS } from './content/fotos.js';
+import { FOTOS as FOTOS_BASE } from './content/fotos.js';
+import { FOTOS_IT } from './content/fotos_it.js';
+const FOTOS = FOTOS_BASE.concat(FOTOS_IT);
 import { openSheet } from './modal.js';
 import { speak, stopSpeech } from './speech.js';
 import { sfx } from './audio.js';

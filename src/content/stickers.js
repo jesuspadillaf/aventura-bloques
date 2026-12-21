@@ -1,9 +1,10 @@
 // Álbum de calcomanías: id, dibujo, nombre y cómo se consigue. Cada una pertenece a un mundo (w) para que los álbumes no se mezclen.
-// w: 'sanantonio' | 'santiago' | 'guayana' | 'general'
+// w: 'sanantonio' | 'santiago' | 'guayana' | 'italia' | 'general'
 export const ALBUMS = [
   { id: 'sanantonio', icon: '🌵', name: 'San Antonio' },
   { id: 'santiago', icon: '🏔️', name: 'Santiago' },
   { id: 'guayana', icon: '🌴', name: 'Puerto Ordaz' },
+  { id: 'italia', icon: '🇮🇹', name: 'Italia' },
   { id: 'general', icon: '⭐', name: 'Generales' },
 ];
 export const STICKERS = [
@@ -58,6 +59,32 @@ export const STICKERS = [
   { w: 'guayana', id: 'foto_fam_gy', icon: '📸', name: 'Foto de familia', how: 'Saca la foto de familia en la plaza' },
   { w: 'guayana', id: 'foto_gy', icon: '📸', name: 'Foto de las toninas', how: 'Saca la foto en el mirador del Orinoco' },
   // ---- Generales (valen en todos los mundos)
+  { w: 'italia', id: 'i1', icon: '🏟️', name: 'Coliseo', how: 'Pisa la arena del Coliseo de Roma' },
+  { w: 'italia', id: 'i2', icon: '🍕', name: 'Pizza Margherita', how: 'Haz o compra una pizza verde, blanca y roja' },
+  { w: 'italia', id: 'i3', icon: '🇮🇹', name: 'Altar de la Patria', how: 'Visita el monumento blanco de Roma' },
+  { w: 'italia', id: 'i4', icon: '🛵', name: 'Paseo en Vespa', how: 'Recorre Roma en Vespa' },
+  { w: 'italia', id: 'i5', icon: '🌀', name: 'Portal a Sicilia', how: 'Cruza el portal y mira el Etna' },
+  { w: 'italia', id: 'i6', icon: '🎉', name: 'Fiesta en Delia', how: 'Baila la tarantela en Delia' },
+  { w: 'italia', id: 'z_coliseo', icon: '🏟️', name: 'El Coliseo', how: 'Visita el Coliseo' },
+  { w: 'italia', id: 'z_foro', icon: '🏺', name: 'Foro Romano', how: 'Pasea por el Foro Romano' },
+  { w: 'italia', id: 'z_altare', icon: '🏛️', name: 'Monumento blanco', how: 'Visita el Altar de la Patria' },
+  { w: 'italia', id: 'z_trevi', icon: '⛲', name: 'Fontana de Trevi', how: 'Visita la Fontana de Trevi' },
+  { w: 'italia', id: 'z_navona', icon: '🌀', name: 'Plaza Navona', how: 'Visita la Plaza Navona' },
+  { w: 'italia', id: 'z_pizzeria', icon: '🍅', name: 'La pizzería', how: 'Visita la pizzería' },
+  { w: 'italia', id: 'z_portal', icon: '✨', name: 'El portal', how: 'Encuentra el portal a Sicilia' },
+  { w: 'italia', id: 'z_delia', icon: '🍋', name: 'Delia, Sicilia', how: 'Llega al pueblo de Delia' },
+  { w: 'italia', id: 'z_chiesa', icon: '⛪', name: 'Chiesa Madre', how: 'Visita la iglesia de la Plaza Matrice' },
+  { w: 'italia', id: 'z_murales', icon: '🎨', name: 'Galería de pinturas', how: 'Visita las pinturas de Totò Montebello' },
+  { w: 'italia', id: 'z_etna', icon: '🌋', name: 'Mirador del Etna', how: 'Llega al mirador del volcán' },
+  { w: 'italia', id: 'pizza', icon: '👩‍🍳', name: 'Pizzaiola', how: 'Prepara o compra una pizza' },
+  { w: 'italia', id: 'vespa', icon: '🛵', name: 'Vespa', how: 'Súbete a una Vespa' },
+  { w: 'italia', id: 'moneda_trevi', icon: '🪙', name: 'Moneda de Trevi', how: 'Lanza una moneda en la Fontana de Trevi' },
+  { w: 'italia', id: 'portal', icon: '🌀', name: 'Viajera del portal', how: 'Cruza el portal a Sicilia' },
+  { w: 'italia', id: 'etna', icon: '🌋', name: 'Volcán Etna', how: 'Mira el Etna por el telescopio' },
+  { w: 'italia', id: 'mandolino', icon: '🪕', name: 'Mandolina y pandero', how: 'Escucha a los músicos de la tarantela' },
+  { w: 'italia', id: 'campana', icon: '🔔', name: 'Campana', how: 'Toca la campana de la Chiesa Madre' },
+  { w: 'italia', id: 'murales', icon: '🖼️', name: 'Pinturas de Sicilia', how: 'Mira las pinturas de Totò Montebello' },
+  { w: 'italia', id: 'foto_fam_it', icon: '📸', name: 'Foto en Delia', how: 'Saca la foto de familia en la plaza de Delia' },
   { w: 'general', id: 'raspa', icon: '🍧', name: 'Raspa', how: 'Compra algo en el puesto' },
   { w: 'general', id: 'estilo', icon: '👗', name: 'Con estilo', how: 'Estrena algo nuevo' },
   { w: 'general', id: 'estudiosa', icon: '🧠', name: 'Estudiosa', how: '10 retos al primer intento' },

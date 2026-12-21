@@ -22,5 +22,17 @@ Todas las fotos vienen de Wikimedia Commons con licencias libres. Se reducen de 
 | Río Caroní (`gy_caroni.jpg`) | Wilmer Osario (Wguayana) | CC0 | https://commons.wikimedia.org/wiki/File:Puerto_Ordaz_Caroni.jpg |
 | Donde se juntan el Caroní y el Orinoco (`gy_confluencia.jpg`) | Juan Carlos Muñoz Duerto | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Union_de_los_r%C3%ADos_Caron%C3%AD_y_Orinoco.jpg |
 | Salto Ángel (`gy_salto.jpg`) | Diego Delso | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Salto_del_Angel-Canaima-Venezuela18.JPG |
+| El Coliseo de Roma (`it_colosseo.jpg`) | Paolo Costa Baldi | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Colosseo_di_Roma_panoramic.jpg |
+| El Altar de la Patria (`it_altare.jpg`) | ThePhotografer | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Altare_della_Patria_(Roma).jpg |
+| La Fontana de Trevi (`it_trevi.jpg`) | Wilfredo Rodríguez (Wilfredor) | CC0 | https://commons.wikimedia.org/wiki/File:Fontaine_Trevi_-_Rome.jpg |
+| Plaza Navona (`it_navona.jpg`) | Myrabella | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Piazza_Navona_1.jpg |
+| Una Vespa (`it_vespa.jpg`) | Marco Ober | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Red_Vespa_scooter_in_front_of_Rocca_Maggiore,_Assisi.jpg |
+| Una pizza Margherita (`it_pizza.jpg`) | Punch Pizza | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Punch_Neapolitan_Pizza_Margherita.jpg |
+| La Chiesa Madre de Delia (`si_chiesa.jpg`) | Davide Mauro | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Chiesa_di_Santa_Maria_di_Loreto_(Delia)_1.jpg |
+| Una plaza de Delia (`si_delia.jpg`) | Davide Mauro | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Piazza_Madrice_(Delia).jpg |
+| El Ayuntamiento de Delia (`si_municipio.jpg`) | Davide Mauro | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Municipio_di_Delia.jpg |
+| El carretto siciliano (`si_carretto.jpg`) | Giacomo Palermo | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:CARRETTO_SICILIANO_(in_siciliano_carrettu).jpg |
+| El Valle de los Templos (`si_templi.jpg`) | Cayambe | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Valle_dei_Templi_%E2%80%93_Temple_of_Concordia_2024a.jpg |
+| El volcán Etna (`si_etna.jpg`) | gnuckx | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Etna_Volcano-Sicily-Italy_-_Creative_Commons_by_gnuckx_(4051779830).jpg |
 
 Licencias: CC0 (dominio público), CC BY y CC BY-SA (https://creativecommons.org/licenses/). Las fotos reducidas pueden ser recortes o versiones de menor tamaño de las originales.

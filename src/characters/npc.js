@@ -25,6 +25,7 @@ export const NPC_LOOKS = {
   abuela: { hair: 0xe9e6f2, hairStyle: 'mono', shirt: 0xa855f7, bottom: 0xff4fa3, dress: true, skin: 0xf2b38a, accessory: 'gafas', height: 1.0, label: '#a855f7' },
   abuelo: { hair: 0xd5d5de, hairStyle: 'corto', shirt: 0x00a86b, bottom: 0x5a4636, skin: 0xe0a47a, accessory: 'gorra', accColor: 0x2d6bd6, height: 1.04, label: '#00a86b' },
   tia: { hair: 0x1c1410, hairStyle: 'largo', shirt: 0xff4fa3, bottom: 0x2d9cff, skin: 0xe8aa80, accessory: 'corona', height: 1.12, label: '#e91e8c' },
+  nonna: { hair: 0xeceaf2, hairStyle: 'mono', shirt: 0x3a3a46, bottom: 0x2d2d3a, dress: true, skin: 0xe8b894, accessory: 'gafas', height: 0.98, label: '#8e44ad' },
   guarda: { hair: 0x2a1c14, hairStyle: 'corto', shirt: 0x2e8b57, bottom: 0x6b5a3a, skin: 0xc98b5e, accessory: 'sombrero', accColor: 0xd9b27c, height: 1.12, label: '#2e8b57' },
   tia2: { hair: 0xff3b2f, hairStyle: 'corto', shirt: 0x19d3e8, bottom: 0xffffff, skin: 0xf6c3a0, accessory: 'none', height: 1.06, label: '#ff3b2f' },
   mom: { hair: 0x3a2418, hairStyle: 'largo', shirt: 0xff7a3d, bottom: 0xa855f7, dress: true, skin: 0xf2b38a, accessory: 'corona', height: 1.1, label: '#a855f7' },
