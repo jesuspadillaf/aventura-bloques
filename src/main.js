@@ -63,7 +63,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 suave.activo = !/[?&]suave=0/.test(location.search); // antes de crear cualquier pieza
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 500);
+const camera = new THREE.PerspectiveCamera(55, 1, 0.4, 500);
 
 const world = SPEC ? buildWorld(scene, SPEC) : DENVER ? buildDenver(scene) : ITALIA ? buildItalia(scene) : GUAYANA ? buildGuayana(scene) : SANTIAGO ? buildSantiago(scene) : buildSanAntonio(scene);
 const player = new Player(scene, world, activeP().look);
