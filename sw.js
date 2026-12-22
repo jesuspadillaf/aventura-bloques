@@ -1,5 +1,5 @@
 // Service worker: guarda todo la primera vez para jugar sin internet. Sube VERSION cuando cambies archivos.
-const VERSION = 'bloques-v15';
+const VERSION = 'bloques-v16';
 const FILES = [
   "fotos/aus_koala.jpg",
   "fotos/aus_opera.jpg",
@@ -43,6 +43,7 @@ const FILES = [
   "src/worlds/juegos.js",
   "src/worlds/kit.js",
   "src/worlds/comun.js",
+  "src/worlds/paris3d.js",
   "src/worlds/india.js",
   "src/worlds/madrid.js",
   "src/worlds/missions.js",
@@ -137,6 +138,7 @@ const FILES = [
   "src/speech.js",
   "src/ui.js",
   "src/world/batch.js",
+  "src/world/suave.js",
   "src/world/sanantonio.js",
   "src/world/museo.js",
   "src/world/santiago.js",

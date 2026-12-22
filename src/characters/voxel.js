@@ -1,6 +1,7 @@
 // Utilidades de bloques y constructor de personas de cubos (jugadoras, mamá, papá, hermana).
 import * as THREE from '../../lib/three.module.js';
 import { COLORS } from '../config.js';
+import { redonda } from '../world/suave.js';
 
 const mats = new Map();
 export function mat(color) {
@@ -30,7 +31,7 @@ export const JERSEYS = {
 
 /** Un bloque de tamaño (w,h,d) con su centro en (x,y,z). */
 export function block(w, h, d, color, x = 0, y = 0, z = 0, shadow = true) {
-  const m = new THREE.Mesh(unit, mat(color));
+  const m = new THREE.Mesh(redonda(w, h, d) || unit, mat(color));
   m.scale.set(w, h, d);
   m.position.set(x, y, z);
   m.castShadow = shadow;

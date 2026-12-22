@@ -4,6 +4,7 @@ import * as THREE from '../../lib/three.module.js';
 import { COLORS } from '../config.js';
 import { block, buildPerson } from '../characters/voxel.js';
 import { createBatch } from '../world/batch.js';
+import { suave, ambientar } from '../world/suave.js';
 import * as Z from '../world/zones.js';
 import { sfx } from '../audio.js';
 import { showMsg } from '../ui.js';
@@ -31,13 +32,15 @@ function signTex(text, sub, bg, fg) {
 
 export function buildWorld(scene, spec) {
   const api = { hooks: {}, riding: null, rideExit: null };
+  suave.activo = !!spec.suave && !/[?&]suave=0/.test(location.search); // hay que fijarlo antes de crear cualquier pieza
+  const waters = [];
   const colliders = [], anims = [], interact = [], reserved = [];
   const S = createBatch(), G = createBatch({ basic: true });
   const solid = (cx, cz, w, d, h) => colliders.push({ minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - d / 2, maxZ: cz + d / 2, h });
   const rand = rng(spec.seed || 5);
   const ctx = { scene, S, G, solid, rand, anims, interact, hidden: [], bridges: [], colliders, reserved };
   const F = { cast: false };
-  const roads = [];
+  const roads = [], paved = [];
   const heightAt = spec.heightAt || (() => 0);
 
   const plane = (w, h, map, x, y, z, ry = 0) => {
@@ -60,8 +63,8 @@ export function buildWorld(scene, spec) {
     pyramid(x, z, base, h, c, c2 = c, n = 10) { for (let i = 0; i < n; i++) { const w = base * (1 - i / n); S.add(w, h / n + 0.02, w, i % 2 ? c2 : c, x, (i + 0.5) * h / n, z); } solid(x, z, base * 0.92, base * 0.92, 99); },
     /** Montaña de fondo (fuera del área de juego). */
     mountain(x, z, base, h, c, snow) { const n = 7; for (let i = 0; i < n; i++) { const w = base * (1 - (i / n) * 0.82); (snow && i >= n - 2 ? G : S).add(w, h / n + 0.05, w * 0.8, snow && i >= n - 2 ? snow : c, x + (rand() - 0.5) * 2, (i + 0.5) * h / n, z + (rand() - 0.5) * 2, F); } },
-    water(x0, z0, x1, z1, c = 0x2bb8e8) { S.add(x1 - x0, 0.06, z1 - z0, c, (x0 + x1) / 2, 0.035, (z0 + z1) / 2, F); for (let i = 0; i < (x1 - x0) * (z1 - z0) / 22; i++) G.add(1.1, 0.02, 0.16, 0xdff6ff, x0 + 1 + rand() * (x1 - x0 - 2), 0.08, z0 + 0.5 + rand() * (z1 - z0 - 1)); reserved.push({ minX: x0, maxX: x1, minZ: z0, maxZ: z1 }); },
-    paving(x0, z0, x1, z1, c, y = 0.03) { S.add(x1 - x0, 0.06, z1 - z0, c, (x0 + x1) / 2, y, (z0 + z1) / 2, F); },
+    water(x0, z0, x1, z1, c = 0x2bb8e8) { S.add(x1 - x0, 0.06, z1 - z0, c, (x0 + x1) / 2, 0.035, (z0 + z1) / 2, F); for (let i = 0; i < (x1 - x0) * (z1 - z0) / 22; i++) G.add(1.1, 0.02, 0.16, 0xdff6ff, x0 + 1 + rand() * (x1 - x0 - 2), 0.08, z0 + 0.5 + rand() * (z1 - z0 - 1)); reserved.push({ minX: x0, maxX: x1, minZ: z0, maxZ: z1 }); waters.push([x0, z0, x1, z1]); },
+    paving(x0, z0, x1, z1, c, y = 0.03) { paved.push({ minX: x0, maxX: x1, minZ: z0, maxZ: z1 }); S.add(x1 - x0, 0.06, z1 - z0, c, (x0 + x1) / 2, y, (z0 + z1) / 2, F); },
     road(x0, z0, x1, z1, c = 0x55585e) { S.add(x1 - x0, 0.06, z1 - z0, c, (x0 + x1) / 2, 0.045, (z0 + z1) / 2, F); roads.push([x0, z0, x1, z1]); reserved.push({ minX: x0, maxX: x1, minZ: z0, maxZ: z1 }); },
     reserve(x0, z0, x1, z1) { reserved.push({ minX: x0, maxX: x1, minZ: z0, maxZ: z1 }); },
     sign(text, sub, x, y, z, ry = 0, w = 6, bg = '#162447', fg = '#ffffff') { return plane(w, w * 160 / 512, signTex(text, sub, bg, fg), x, y, z, ry); },
@@ -137,6 +140,13 @@ export function buildWorld(scene, spec) {
   const note = block(0.3, 0.3, 0.1, 0xff4fa3, 0, 2.0, 0, false); rg.add(note); solid(radio.x, radio.z, 1.8, 1.1, 1.3);
   interact.push({ id: 'radio', x: radio.x, z: radio.z, r: 2.2, label: 'la radio' });
 
+  if (suave.activo) {
+    const open = (x, z, m) => free(x, z, m) && !paved.some((r) => x > r.minX - m && x < r.maxX + m && z > r.minZ - m && z < r.maxZ + m) && !heightAt(x, z);
+    ambientar(scene, { sky: spec.sky || 0x8fd0ff, anims, rand, free: open, waters });
+    // luz más cálida y con más contraste
+    scene.children.filter((o) => o.isHemisphereLight).forEach((h) => { h.color.set(0xdcecff); h.groundColor.set(0xd8b98a); h.intensity = 1.15; });
+    sun.color.set(0xffe3b0); sun.intensity = 2.3; sun.shadow.radius = 3;
+  }
   S.build(scene); G.build(scene);
 
   const paintMinimap = (b, W, kk, off) => { for (const [x0, z0, x1, z1] of roads) { b.fillStyle = '#6d6a70'; b.fillRect((x0 + off) * kk, (z0 + off) * kk, (x1 - x0) * kk, (z1 - z0) * kk); } };

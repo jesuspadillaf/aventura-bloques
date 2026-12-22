@@ -1,9 +1,10 @@
 // Agrupa miles de cubos estáticos en pocas mallas (muy importante para los 60 cuadros por segundo del iPad).
 import * as THREE from '../../lib/three.module.js';
+import { redonda } from './suave.js';
 
 export function createBatch({ basic = false } = {}) {
   const proto = new THREE.BoxGeometry(1, 1, 1);
-  const P = proto.attributes.position.array, N = proto.attributes.normal.array, I = proto.index.array;
+  const BP = proto.attributes.position.array, BN = proto.attributes.normal.array, BI = proto.index.array;
   const lists = { cast: { p: [], n: [], c: [], i: [], count: 0 }, flat: { p: [], n: [], c: [], i: [], count: 0 } };
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), t = new THREE.Vector3();
   const nm = new THREE.Matrix3(), v = new THREE.Vector3(), col = new THREE.Color();
@@ -13,13 +14,16 @@ export function createBatch({ basic = false } = {}) {
     const L = o.cast === false ? lists.flat : lists.cast;
     e.set(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ'); q.setFromEuler(e);
     m4.compose(t.set(x, y, z), q, s.set(w, h, d)); nm.getNormalMatrix(m4); col.set(color);
-    for (let k = 0; k < 24; k++) {
+    // el suelo y las calles (sin sombra propia) se quedan planos para no dejar ranuras
+    const soft = !basic && o.cast !== false ? redonda(w, h, d) : null;
+    const P = soft ? soft.attributes.position.array : BP, N = soft ? soft.attributes.normal.array : BN, I = soft ? soft.index.array : BI, verts = P.length / 3;
+    for (let k = 0; k < verts; k++) {
       v.set(P[k * 3], P[k * 3 + 1], P[k * 3 + 2]).applyMatrix4(m4); L.p.push(v.x, v.y, v.z);
       v.set(N[k * 3], N[k * 3 + 1], N[k * 3 + 2]).applyMatrix3(nm).normalize(); L.n.push(v.x, v.y, v.z);
       L.c.push(col.r, col.g, col.b);
     }
     for (let k = 0; k < I.length; k++) L.i.push(L.count + I[k]);
-    L.count += 24;
+    L.count += verts;
   }
 
   function build(scene) {
@@ -39,5 +43,5 @@ export function createBatch({ basic = false } = {}) {
     }
     return meshes;
   }
-  return { add, build, count: () => lists.cast.count / 24 + lists.flat.count / 24 };
+  return { add, build, count: () => (lists.cast.count + lists.flat.count) / 24 };
 }

@@ -2,6 +2,7 @@
 import { stripes } from './define.js';
 import { propio, spot, gather, trip, fiesta } from './comun.js';
 import { recipeGame, findGame, paintGame } from './juegos.js';
+import { MONUMENTOS, ciudad, terminar } from './paris3d.js';
 
 const base = {
   id: 'paris', name: 'París', icon: '🗼', country: 'Francia', continent: 'Europa', lat: 48.86, lon: 2.35,
@@ -61,8 +62,12 @@ const base = {
 const BAGUETTE = (add) => { add(1.6, 0.3, 0.45, 0xd9953b, 0, 1.1, 0); add(0.5, 0.9, 0.5, 0x8a5a2b, 0, 0.45, 0); };
 const PARTY = [0, -2];
 
-export default propio(base, {
-  spawn: { x: 0, z: 30 }, radio: { x: -6, z: 28 }, home: { mom: [-3, 25], dad: [3, 25], sister: [6, 29] }, party: PARTY, trees: 26, flowers: true,
+// Mismos datos de cada lugar, con los monumentos detallados de paris3d.js.
+const detallado = Object.assign({}, base, { places: base.places.map((p, i) => Object.assign({}, p, { build: MONUMENTOS[i] })) });
+
+export default propio(detallado, {
+  suave: true, // prueba del aspecto redondeado
+  spawn: { x: 0, z: 30 }, radio: { x: -6, z: 28 }, home: { mom: [-3, 25], dad: [3, 25], sister: [8, 34] }, party: PARTY, trees: 0, flowers: true,
   // [x, z del monumento, x, z del letrero, giro]
   at: [[-36, -34, -25, -22], [34, -36, 34, -22], [-34, 30, -34, 43, Math.PI], [34, 30, 25, 45, Math.PI], [0, -38, 16, -26]],
   terrain(k) {
@@ -70,13 +75,14 @@ export default propio(base, {
     for (const x of [-30, 0, 30]) { k.paving(x - 3, 3, x + 3, 14, 0xd9d2c0, 0.12); for (const dx of [-3, 3]) for (let z = 4; z <= 13; z += 3) k.box(0.3, 1, 0.3, 0x8a8478, x + dx, 0.6, z); }
     k.road(-52, -12, 52, -7); k.road(-52, 19, 52, 24); k.road(-3, -12, 3, 24);
     k.paving(-8, 24, 8, 36, 0xe9e2d0, 0.066);
-    for (const x of [-46, -20, 20, 46]) k.house(x, -2, 7, 6, 5, 0xf0e4c8, 0x5a6b80);
     for (const x of [-12, 12]) { k.lamp(x, 1); k.lamp(x, 16); }
   },
   extra(k) {
     const b = [k.mesh(2, 0.8, 5, 0xffffff, 0, 0.5, 8.5), k.mesh(1.6, 0.9, 2.4, 0x0055a4, 0, 1.3, 8.5)];
     k.anim((dt, t) => { const x = Math.sin(t * 0.12) * 50; b.forEach((m) => { m.position.x = x; m.rotation.y = Math.PI / 2; }); });
-    k.board('Bienvenue à Paris', 'Aquí se habla francés', -13, 29, 0);
+    k.board('Bienvenue à Paris', 'Aquí se habla francés', -16, 31, 0);
+    ciudad(k);
+    terminar(k);
   },
   mount: { home: [6, 29], ry: -0.8, speed: 2, lift: 0.75, bob: 0.04, on: 'Subir a la bicicleta 🚲', off: 'Bajar de la bicicleta 🚲', msg: '🚲 ¡Ring ring! Allez, allez!',
     model(add) { for (const z of [-0.9, 0.9]) { add(0.14, 1, 0.24, 0x222222, 0, 0.5, z); add(0.14, 0.24, 1, 0x222222, 0, 0.5, z); } add(0.14, 0.14, 1.8, 0xef4135, 0, 0.75, 0); add(0.14, 0.6, 0.14, 0xef4135, 0, 0.95, -0.35); add(0.4, 0.12, 0.5, 0x3d2b1f, 0, 1.3, -0.35); add(0.14, 0.9, 0.14, 0xef4135, 0, 1, 0.8); add(0.9, 0.1, 0.1, 0x222222, 0, 1.45, 0.8); add(0.55, 0.4, 0.5, 0xc9a45a, 0, 1.15, 1.25); add(0.12, 0.12, 0.9, 0xd9953b, 0.1, 1.45, 1.25); } },
