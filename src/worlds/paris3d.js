@@ -3,58 +3,8 @@
 // Las sombras de contacto van pintadas en los colores, así que no cuestan nada al jugar.
 import * as THREE from '../../lib/three.module.js';
 
-const BOX = new THREE.BoxGeometry(1, 1, 1).toNonIndexed();
-const BALL = new THREE.IcosahedronGeometry(1, 1);
-const CYL = new THREE.CylinderGeometry(1, 1, 1, 10).toNonIndexed();
-const CONE4 = new THREE.CylinderGeometry(0, 1, 1, 4).toNonIndexed(); CONE4.rotateY(Math.PI / 4);
-const CONE8 = new THREE.ConeGeometry(1, 1, 8).toNonIndexed();
-const HIP = new THREE.CylinderGeometry(0.55, 1, 1, 4).toNonIndexed(); HIP.rotateY(Math.PI / 4); // tejado de buhardilla
 const R2 = Math.SQRT1_2;
-
-function mezclador() {
-  const pos = [], nor = [], col = [];
-  const m = new THREE.Matrix4(), nm = new THREE.Matrix3(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), n = new THREE.Vector3(), c = new THREE.Color();
-  function put(geo, color, x, y, z, sx, sy, sz, ry = 0, rx = 0, rz = 0) {
-    e.set(rx, ry, rz, 'YXZ'); q.setFromEuler(e);
-    m.compose(v.set(x, y, z), q, n.set(sx, sy, sz)); nm.getNormalMatrix(m); c.set(color);
-    const P = geo.attributes.position, N = geo.attributes.normal;
-    for (let i = 0; i < P.count; i++) {
-      v.fromBufferAttribute(P, i).applyMatrix4(m); n.fromBufferAttribute(N, i).applyMatrix3(nm).normalize();
-      const sombra = 0.68 + 0.32 * Math.min(1, Math.max(0, v.y / 3.2)) - (n.y < -0.5 ? 0.14 : 0); // más oscuro abajo y por debajo
-      pos.push(v.x, v.y, v.z); nor.push(n.x, n.y, n.z); col.push(c.r * sombra, c.g * sombra, c.b * sombra);
-    }
-  }
-  const api = {
-    put,
-    box: (w, h, d, color, x, y, z, ry, rx, rz) => put(BOX, color, x, y, z, w, h, d, ry, rx, rz),
-    ball: (r, color, x, y, z, sy = 1) => put(BALL, color, x, y, z, r, r * sy, r),
-    cyl: (r, h, color, x, y, z) => put(CYL, color, x, y, z, r, h, r),
-    /** Barra recta entre dos puntos. */
-    beam(a, b, t, color) {
-      const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], len = Math.hypot(dx, dy, dz);
-      const quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx, dy, dz).normalize());
-      const eu = new THREE.Euler().setFromQuaternion(quat, 'YXZ');
-      put(BOX, color, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, t, len, t, eu.y, eu.x, eu.z);
-    },
-    /** Forma plana con grosor (arcos, frontones). */
-    extrude(shape, depth, color, x, y, z, ry = 0) {
-      const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 10 }); g.translate(0, 0, -depth / 2);
-      const ng = g.index ? g.toNonIndexed() : g; put(ng, color, x, y, z, 1, 1, 1, ry);
-    },
-    build(scene) {
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-      const mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
-      mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh);
-    },
-  };
-  return api;
-}
-
-const mixers = new WeakMap();
-const M = (k) => { let m = mixers.get(k); if (!m) { m = mezclador(); mixers.set(k, m); } return m; };
+const M = (k) => k.mix;
 
 const STONE = 0xe8dcc0, STONE2 = 0xd4c4a0, ROOF = 0x6b7d96, ROOF2 = 0x56667d, IRON = 0x8a6248, IRON2 = 0x6e4c38;
 
@@ -82,7 +32,7 @@ function edificio(m, x, z, w, d, pisos = 3, tono = STONE) {
     m.box(w, 0.08, 0.4, 0x333844, x, 4.55, z + s * (d / 2 + 0.2)); m.box(w, 0.06, 0.06, 0x333844, x, 5, z + s * (d / 2 + 0.38));
     for (let px = -w / 2 + 0.1; px <= w / 2; px += 0.45) m.box(0.05, 0.45, 0.05, 0x333844, x + px, 4.8, z + s * (d / 2 + 0.38));
   }
-  m.put(HIP, ROOF, x, h + 0.9, z, (w + 0.2) * R2, 1.5, (d + 0.2) * R2);
+  m.put(m.tejado, ROOF, x, h + 0.9, z, (w + 0.2) * R2, 1.5, (d + 0.2) * R2);
   m.box(w * 0.55, 0.2, d * 0.55, ROOF2, x, h + 1.72, z);
   for (const px of [-w / 4, w / 4]) { m.box(0.45, 1, 0.45, 0xb5654a, x + px, h + 2.2, z); m.box(0.55, 0.15, 0.55, 0x8a4a36, x + px, h + 2.75, z); }
 }
@@ -181,16 +131,16 @@ export function notreDame(k, x, z) {
     m.box(4, 13, 4, c, x + dx, 6.5, z + 1); k.solid(x + dx, z + 1, 4, 4, 99);
     for (const y of [5, 9, 13]) m.box(4.4, 0.35, 4.4, d, x + dx, y, z + 1);
     for (const ux of [-0.8, 0.8]) { m.extrude(ojiva(0.9, 2), 0.15, 0x3a4a6a, x + dx + ux, 9.5, z - 1.05); m.extrude(ojiva(1, 1.4), 0.15, 0x3a4a6a, x + dx + ux, 5.6, z - 1.05); }
-    for (const [sx, sz] of [[-1.8, -1.8], [1.8, -1.8], [-1.8, 1.8], [1.8, 1.8]]) { m.box(0.45, 1.2, 0.45, d, x + dx + sx, 13.7, z + 1 + sz); m.put(CONE4, d, x + dx + sx, 14.8, z + 1 + sz, 0.4, 1.1, 0.4); }
+    for (const [sx, sz] of [[-1.8, -1.8], [1.8, -1.8], [-1.8, 1.8], [1.8, 1.8]]) { m.box(0.45, 1.2, 0.45, d, x + dx + sx, 13.7, z + 1 + sz); m.put(m.cono4, d, x + dx + sx, 14.8, z + 1 + sz, 0.4, 1.1, 0.4); }
     m.extrude(ojiva(1.6, 1.8), 0.3, d, x + dx, 0, z - 1.1); m.extrude(ojiva(1.2, 1.5), 0.3, 0x6b3a1f, x + dx, 0, z - 1.18);
   }
   m.extrude(ojiva(2.8, 2.2), 0.3, d, x, 0, z - 0.1); m.extrude(ojiva(2.2, 1.9), 0.3, 0x6b3a1f, x, 0, z - 0.2);
   // cara de atrás (la que se ve desde la plaza) y ventanales de colores a los lados
-  m.put(CYL, c, x, 3, z + 8, 3.2, 6, 2.2); m.put(CONE8, ROOF2, x, 7.2, z + 8, 3.5, 2.6, 2.5);
+  m.put(m.cilindro, c, x, 3, z + 8, 3.2, 6, 2.2); m.put(m.cono8, ROOF2, x, 7.2, z + 8, 3.5, 2.6, 2.5);
   for (const a of [-0.9, -0.3, 0.3, 0.9]) m.extrude(ojiva(0.75, 2.3), 0.15, [0x1b4fd1, 0xd7263d, 0x7b2ff7, 0x1fae74][Math.round((a + 0.9) / 0.6)], x + Math.sin(a) * 3.2, 1.6, z + 8 + Math.cos(a) * 2.2, a);
   for (const sx of [-5.05, 5.05]) for (const dz of [3.2, 5.8]) m.extrude(ojiva(0.9, 2.6), 0.15, sx < 0 ? 0x1b4fd1 : 0xd7263d, x + sx, 2.4, z + dz, Math.PI / 2);
-  for (const dz of [2, 4.5, 7]) for (const s of [-1, 1]) { m.box(0.6, 6, 0.6, d, x + s * 6.4, 3, z + dz); m.beam([x + s * 6.4, 5.8, z + dz], [x + s * 5, 7.6, z + dz], 0.3, d); m.put(CONE4, d, x + s * 6.4, 6.6, z + dz, 0.45, 1.2, 0.45); }
-  m.box(1.3, 2, 1.3, ROOF, x, 11.5, z + 5); m.put(CONE8, ROOF2, x, 16, z + 5, 0.75, 7, 0.75); m.ball(0.18, 0xffc928, x, 19.6, z + 5);
+  for (const dz of [2, 4.5, 7]) for (const s of [-1, 1]) { m.box(0.6, 6, 0.6, d, x + s * 6.4, 3, z + dz); m.beam([x + s * 6.4, 5.8, z + dz], [x + s * 5, 7.6, z + dz], 0.3, d); m.put(m.cono4, d, x + s * 6.4, 6.6, z + dz, 0.45, 1.2, 0.45); }
+  m.box(1.3, 2, 1.3, ROOF, x, 11.5, z + 5); m.put(m.cono8, ROOF2, x, 16, z + 5, 0.75, 7, 0.75); m.ball(0.18, 0xffc928, x, 19.6, z + 5);
   k.paint((g, w, h) => {
     g.clearRect(0, 0, w, h); const cx = w / 2, cy = h / 2, cols = ['#d7263d', '#1b4fd1', '#ffc928', '#7b2ff7', '#1fae74', '#ff6fae'];
     g.fillStyle = '#c4b79c'; g.beginPath(); g.arc(cx, cy, 126, 0, 7); g.fill();
@@ -233,7 +183,7 @@ export function ciudad(k) {
     k.solid(x, z, 5, 3, 0.5);
   }
   // columna de carteles, entrada del metro y café
-  m.cyl(0.8, 3, 0x2f5d4a, 12, 1.5, 28); m.cyl(0.84, 1.8, 0xf2c14e, 12, 1.7, 28); m.put(CONE8, 0x2f5d4a, 12, 3.6, 28, 1.05, 1.2, 1.05); k.solid(12, 28, 1.6, 1.6, 99);
+  m.cyl(0.8, 3, 0x2f5d4a, 12, 1.5, 28); m.cyl(0.84, 1.8, 0xf2c14e, 12, 1.7, 28); m.put(m.cono8, 0x2f5d4a, 12, 3.6, 28, 1.05, 1.2, 1.05); k.solid(12, 28, 1.6, 1.6, 99);
   for (const dx of [-1.2, 1.2]) m.cyl(0.1, 2.6, 0x2f5d4a, -12 + dx, 1.3, 27); k.sign('MÉTRO', '', -12, 2.9, 27, 0, 3, '#f4e3b0', '#2f5d4a'); k.solid(-13.2, 27, 0.3, 0.3, 99); k.solid(-10.8, 27, 0.3, 0.3, 99);
   for (const [x, z] of [[-22, 40], [-26, 44], [22, 40]]) k.table(x, z, 0x0055a4);
   // globo aerostático y palomas
@@ -251,6 +201,3 @@ export function ciudad(k) {
     k.anim((dt, t) => { p.position.x = hx + Math.sin(t * 0.5 + i * 2) * 0.8; p.position.z = hz + Math.cos(t * 0.4 + i) * 0.8; p.rotation.y = t * 0.5 + i * 2; p.rotation.x = Math.max(0, Math.sin(t * 4 + i * 3)) * 0.35; });
   }
 }
-
-/** Funde todo lo acumulado. Va al final de la construcción. */
-export function terminar(k) { M(k).build(k.scene); }

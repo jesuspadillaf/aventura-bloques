@@ -1,10 +1,12 @@
 // Agrupa miles de cubos estáticos en pocas mallas (muy importante para los 60 cuadros por segundo del iPad).
 import * as THREE from '../../lib/three.module.js';
-import { redonda } from './suave.js';
+import { redonda, suave } from './suave.js';
+import { mezclador } from './mezcla.js';
 
 export function createBatch({ basic = false } = {}) {
   const proto = new THREE.BoxGeometry(1, 1, 1);
   const BP = proto.attributes.position.array, BN = proto.attributes.normal.array, BI = proto.index.array;
+  const mix = mezclador();
   const lists = { cast: { p: [], n: [], c: [], i: [], count: 0 }, flat: { p: [], n: [], c: [], i: [], count: 0 } };
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), t = new THREE.Vector3();
   const nm = new THREE.Matrix3(), v = new THREE.Vector3(), col = new THREE.Color();
@@ -17,16 +19,20 @@ export function createBatch({ basic = false } = {}) {
     // el suelo y las calles (sin sombra propia) se quedan planos para no dejar ranuras
     const soft = !basic && o.cast !== false ? redonda(w, h, d) : null;
     const P = soft ? soft.attributes.position.array : BP, N = soft ? soft.attributes.normal.array : BN, I = soft ? soft.index.array : BI, verts = P.length / 3;
+    const pintar = suave.activo && !basic && o.cast !== false;
+    if (suave.activo && !basic && o.cast === false && h < 0.3) suave.suelos.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, y: y + h / 2, c: col.getHex() });
     for (let k = 0; k < verts; k++) {
       v.set(P[k * 3], P[k * 3 + 1], P[k * 3 + 2]).applyMatrix4(m4); L.p.push(v.x, v.y, v.z);
       v.set(N[k * 3], N[k * 3 + 1], N[k * 3 + 2]).applyMatrix3(nm).normalize(); L.n.push(v.x, v.y, v.z);
-      L.c.push(col.r, col.g, col.b);
+      const luz = pintar ? 0.7 + 0.3 * Math.min(1, Math.max(0, L.p[L.p.length - 2] / 3.2)) : 1; // más oscuro junto al suelo
+      L.c.push(col.r * luz, col.g * luz, col.b * luz);
     }
     for (let k = 0; k < I.length; k++) L.i.push(L.count + I[k]);
     L.count += verts;
   }
 
   function build(scene) {
+    mix.build(scene);
     const meshes = [];
     for (const key of ['cast', 'flat']) {
       const L = lists[key]; if (!L.count) continue;
@@ -43,5 +49,5 @@ export function createBatch({ basic = false } = {}) {
     }
     return meshes;
   }
-  return { add, build, count: () => (lists.cast.count + lists.flat.count) / 24 };
+  return { add, build, mix, count: () => (lists.cast.count + lists.flat.count) / 24 };
 }

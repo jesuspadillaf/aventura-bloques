@@ -2,7 +2,7 @@
 import { stripes } from './define.js';
 import { propio, spot, gather, trip, fiesta } from './comun.js';
 import { recipeGame, findGame, paintGame } from './juegos.js';
-import { MONUMENTOS, ciudad, terminar } from './paris3d.js';
+import { MONUMENTOS, ciudad } from './paris3d.js';
 
 const base = {
   id: 'paris', name: 'París', icon: '🗼', country: 'Francia', continent: 'Europa', lat: 48.86, lon: 2.35,
@@ -66,7 +66,6 @@ const PARTY = [0, -2];
 const detallado = Object.assign({}, base, { places: base.places.map((p, i) => Object.assign({}, p, { build: MONUMENTOS[i] })) });
 
 export default propio(detallado, {
-  suave: true, // prueba del aspecto redondeado
   spawn: { x: 0, z: 30 }, radio: { x: -6, z: 28 }, home: { mom: [-3, 25], dad: [3, 25], sister: [8, 34] }, party: PARTY, trees: 0, flowers: true,
   // [x, z del monumento, x, z del letrero, giro]
   at: [[-36, -34, -25, -22], [34, -36, 34, -22], [-34, 30, -34, 43, Math.PI], [34, 30, 25, 45, Math.PI], [0, -38, 16, -26]],
@@ -82,7 +81,6 @@ export default propio(detallado, {
     k.anim((dt, t) => { const x = Math.sin(t * 0.12) * 50; b.forEach((m) => { m.position.x = x; m.rotation.y = Math.PI / 2; }); });
     k.board('Bienvenue à Paris', 'Aquí se habla francés', -16, 31, 0);
     ciudad(k);
-    terminar(k);
   },
   mount: { home: [6, 29], ry: -0.8, speed: 2, lift: 0.75, bob: 0.04, on: 'Subir a la bicicleta 🚲', off: 'Bajar de la bicicleta 🚲', msg: '🚲 ¡Ring ring! Allez, allez!',
     model(add) { for (const z of [-0.9, 0.9]) { add(0.14, 1, 0.24, 0x222222, 0, 0.5, z); add(0.14, 0.24, 1, 0x222222, 0, 0.5, z); } add(0.14, 0.14, 1.8, 0xef4135, 0, 0.75, 0); add(0.14, 0.6, 0.14, 0xef4135, 0, 0.95, -0.35); add(0.4, 0.12, 0.5, 0x3d2b1f, 0, 1.3, -0.35); add(0.14, 0.9, 0.14, 0xef4135, 0, 1, 0.8); add(0.9, 0.1, 0.1, 0x222222, 0, 1.45, 0.8); add(0.55, 0.4, 0.5, 0xc9a45a, 0, 1.15, 1.25); add(0.12, 0.12, 0.9, 0xd9953b, 0.1, 1.45, 1.25); } },

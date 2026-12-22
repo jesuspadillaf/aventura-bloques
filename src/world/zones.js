@@ -3,6 +3,8 @@
 import * as THREE from '../../lib/three.module.js';
 import { COLORS } from '../config.js';
 import { block } from '../characters/voxel.js';
+import { suave } from './suave.js';
+import { palmera, frondoso } from '../worlds/formas.js';
 import { addSeat } from '../seats.js';
 import { sfx } from '../audio.js';
 import { showMsg } from '../ui.js';
@@ -15,6 +17,7 @@ const cyc = (i) => PAL[i % PAL.length];
 // ---------- plantas ----------
 export function palm(ctx, x, z, h = 6) {
   const { S, solid } = ctx;
+  if (suave.activo) { palmera(S.mix, x, z, h); solid(x, z, 0.8, 0.8, 99); return; }
   for (let i = 0; i < h; i++) S.add(0.55 - i * 0.02, 1, 0.55 - i * 0.02, COLORS.trunk, x + Math.sin(i * 0.5) * 0.25, i + 0.5, z);
   const tx = x + Math.sin(h * 0.5) * 0.25, ty = h + 0.1;
   for (let k = 0; k < 7; k++) {
@@ -28,6 +31,7 @@ export function palm(ctx, x, z, h = 6) {
 
 export function oak(ctx, x, z, s = 1) {
   const { S, solid } = ctx;
+  if (suave.activo) { frondoso(S.mix, x, z, s, COLORS.leaf); solid(x, z, 1.0 * s, 1.0 * s, 99); return; }
   S.add(0.9 * s, 3.2 * s, 0.9 * s, 0x9a5a2a, x, 1.6 * s, z);
   S.add(4.6 * s, 1.8 * s, 4.6 * s, COLORS.leafDark, x, 3.8 * s, z, { cast: true });
   S.add(3.8 * s, 1.6 * s, 3.8 * s, COLORS.leaf, x, 5.3 * s, z);

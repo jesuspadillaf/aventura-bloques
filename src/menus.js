@@ -2,7 +2,7 @@
 import { openSheet, ask, tell, injectModalCss } from './modal.js';
 import { openMap } from './worldmap.js';
 import { SPECS } from './worlds/index.js';
-import { save, profileName, resetProfile, addPlayer, removePlayer, MAX_PLAYERS } from './save.js';
+import { save, profileName, resetProfile, addPlayer, removePlayer, MAX_PLAYERS, playerColor } from './save.js';
 import { allMissionsDone } from './diploma.js';
 import { STICKERS, ALBUMS } from './content/stickers.js';
 import { SKILLS, skillsFor, skillState, accuracy } from './learning/engine.js';
@@ -28,7 +28,7 @@ export function showStart(data, { onPlay, onNames, onPlayers, world = 'sanantoni
   const who = el.querySelector('#who'), showWho = () => { who.textContent = '🧑 Juega: ' + profileName(data.active) + ' · Cambiar'; };
   showWho();
   document.body.appendChild(el);
-  el.querySelector('#play').onclick = async () => { if (data.profiles.length > 1) { const i = await onPlayers(); if (i === null) { showWho(); return; } } el.remove(); onPlay(); };
+  el.querySelector('#play').onclick = async () => { if (data.profiles.length > 1 || data.profiles[0].clave) { const i = await onPlayers(); if (i === null) { showWho(); return; } } el.remove(); onPlay(); };
   who.onclick = async () => { await onPlayers(); showWho(); };
   el.querySelector('#wld').onclick = () => openWorlds(data, world);
   el.querySelector('#cfg').onclick = async () => { await onNames(); el.querySelector('.titlebig').textContent = data.settings.title; showWho(); };
@@ -72,6 +72,59 @@ export function openWorlds(data, current) {
   });
 }
 
+// ---------- clave de dibujos ----------
+// Para que nadie juegue por error con el usuario de otra persona. Es una protección entre niños, no seguridad fuerte.
+const DIBUJOS = ['🐶', '🍕', '⭐', '🌈', '🦋', '🍓', '⚽', '🚀', '🐱'];
+const DESBLOQUEADO = 'jf-quien'; // jugador que ya puso su clave (dura mientras el juego esté abierto; sirve al cambiar de mundo)
+const desbloqueado = () => { try { return sessionStorage.getItem(DESBLOQUEADO); } catch (e) { return null; } };
+const desbloquear = (id) => { try { sessionStorage.setItem(DESBLOQUEADO, id); } catch (e) { /* modo privado */ } };
+
+/** Pide 3 dibujos. Devuelve la lista elegida, 'saltar', 'adulto' o null si se cierra. */
+function teclado(title, text, extra) {
+  return new Promise((res) => {
+    let v = [], done = false;
+    const finish = (x) => { if (done) return; done = true; s.el.remove(); res(x); };
+    const s = openSheet(title, `<p style="font-size:24px;margin:0;text-align:center">${text}</p>
+      <div class="big" id="val" style="text-align:center;min-height:60px;letter-spacing:8px"></div>
+      <div class="keys">${DIBUJOS.map((d) => `<button class="mbtn b" style="font-size:38px" data-d="${d}">${d}</button>`).join('')}</div>
+      <div class="row" style="justify-content:center;margin-top:10px"><button class="mbtn gray" id="del">⌫ Borrar</button>${extra ? `<button class="mbtn y" id="ex">${extra[0]}</button>` : ''}</div>`, { onClose: () => { if (!done) { done = true; res(null); } } });
+    s.el.style.zIndex = 85;
+    const pinta = () => { s.body.querySelector('#val').textContent = v.join('') + '⚪'.repeat(3 - v.length); };
+    s.body.querySelectorAll('[data-d]').forEach((b) => { b.onclick = () => { if (v.length >= 3) return; v.push(b.dataset.d); sfx.pop(); pinta(); if (v.length === 3) setTimeout(() => finish(v), 250); }; });
+    s.body.querySelector('#del').onclick = () => { v.pop(); pinta(); };
+    if (extra) s.body.querySelector('#ex').onclick = () => finish(extra[1]);
+    pinta();
+  });
+}
+
+/** Deja pasar solo a la persona dueña del usuario. Si aún no tiene clave, la invita a crearla. */
+async function entrar(data, i) {
+  const p = data.profiles[i], nm = esc(profileName(i));
+  if (desbloqueado() === p.id) return true;
+  if (p.clave) {
+    let text = `Hola, <b>${nm}</b>. Toca tus 3 dibujos.`;
+    for (;;) {
+      const v = await teclado('🔒 Tu clave secreta', text, ['👪 La olvidé', 'adulto']);
+      if (v === null) return false;
+      if (v === 'adulto') { if (await adultGate()) { delete p.clave; save(); break; } continue; }
+      if (v.join() === p.clave.join()) { sfx.fanfare(); desbloquear(p.id); return true; }
+      sfx.oops(); text = `Esos no son. ¡Prueba otra vez! ¿Eres <b>${nm}</b>?`;
+    }
+  }
+  let text = `<b>${nm}</b>, elige 3 dibujos secretos. ¡No se los digas a nadie!`;
+  for (;;) {
+    const a = await teclado('🔑 Crea tu clave', text, ['Ahora no', 'saltar']);
+    if (a === null) return false;
+    if (a === 'saltar') break;
+    const b = await teclado('🔑 Otra vez', 'Toca los mismos 3 dibujos para recordarlos.', ['Ahora no', 'saltar']);
+    if (b === null) return false;
+    if (b === 'saltar') break;
+    if (a.join() === b.join()) { p.clave = a; save(); sfx.fanfare(); break; }
+    sfx.oops(); text = 'No salieron iguales. Elige tus 3 dibujos de nuevo.';
+  }
+  desbloquear(p.id); return true;
+}
+
 // ---------- jugadores ----------
 const levelTxt = (l) => (l === 'B' ? 'B · 8 años o más' : 'A · 0 a 7 años');
 const langTxt = (l) => ({ es: 'Español', en: 'English', bi: 'Bilingüe' }[l] || 'Español');
@@ -82,9 +135,9 @@ export function openPlayers(data, { title = '👥 ¿Quién juega?' } = {}) {
     const finish = (v) => { if (done) return; done = true; resolve(v); };
     const s = openSheet(title, '', { onClose: () => finish(null) });
     const list = () => {
-      s.body.innerHTML = `<div class="sgrid">${data.profiles.map((p, i) => `<button class="mbtn ${i === data.active ? 'g' : 'b'}" data-i="${i}" style="min-height:96px;flex-direction:column"><span style="font-size:30px">🧑 ${esc(profileName(i))}</span><small>${levelTxt(p.level)} · 🪙 ${p.coins || 0} · ⭐ ${p.stars || 0}</small></button>`).join('')}</div>
+      s.body.innerHTML = `<div class="sgrid">${data.profiles.map((p, i) => `<button class="mbtn" data-i="${i}" style="min-height:96px;flex-direction:column;background:${playerColor(i)}"><span style="font-size:30px">${p.clave ? '🔒' : '🧑'} ${esc(profileName(i))}</span><small>${levelTxt(p.level)} · 🪙 ${p.coins || 0} · ⭐ ${p.stars || 0}</small></button>`).join('')}</div>
         <div class="row" style="margin-top:12px">${data.profiles.length < MAX_PLAYERS ? '<button class="mbtn y" id="new">➕ Nuevo jugador</button>' : '<small>Ya hay muchos jugadores.</small>'}</div>`;
-      s.body.querySelectorAll('[data-i]').forEach((b) => { b.onclick = () => { sfx.pop(); finish(+b.dataset.i); s.el.remove(); }; });
+      s.body.querySelectorAll('[data-i]').forEach((b) => { b.onclick = async () => { sfx.pop(); const i = +b.dataset.i; if (!(await entrar(data, i))) return; finish(i); s.el.remove(); }; });
       const nw = s.body.querySelector('#new'); if (nw) nw.onclick = form;
     };
     const form = () => {
@@ -98,11 +151,11 @@ export function openPlayers(data, { title = '👥 ¿Quién juega?' } = {}) {
       s.body.querySelectorAll('[data-lg]').forEach((b) => { b.onclick = () => { lang = b.dataset.lg; sfx.pop(); sync(); }; });
       sync();
       s.body.querySelector('#no').onclick = list;
-      s.body.querySelector('#ok').onclick = () => {
+      s.body.querySelector('#ok').onclick = async () => {
         const name = s.body.querySelector('#nm').value.trim();
         if (!name) { sfx.oops(); s.body.querySelector('#nm').focus(); return; }
         const i = addPlayer(name, level, lang); if (i < 0) { sfx.oops(); return; }
-        sfx.fanfare(); finish(i); s.el.remove();
+        sfx.fanfare(); await entrar(data, i); finish(i); s.el.remove();
       };
     };
     list();
@@ -205,6 +258,7 @@ export async function openParent(data, onChange) {
     const weakNames = skillsFor(p.level).filter((id) => { const st = skillState(p, id); return st.n >= 3 && accuracy(st) < 0.6; }).map((id) => SKILLS[id].name.es);
     const done = Object.keys(p.mis.done).length;
     s.body.innerHTML = `<div class="row">${data.profiles.map((q, i) => `<button class="mbtn ${i === pi ? 'g' : 'gray'}" data-pi="${i}">${esc(profileName(i))}</button>`).join('')}</div>
+      <h3>Clave de dibujos</h3><div class="row">${p.clave ? `<span>🔒 ${esc(profileName(pi))} tiene clave.</span><button class="mbtn r" id="noclave">Borrar la clave</button>` : `<span>${esc(profileName(pi))} no tiene clave; la creará al elegir su nombre.</span>`}</div>
       <h3>Nivel e idioma de los retos</h3>
       <div class="row"><button class="mbtn b ${p.level === 'A' ? 'sel' : ''}" data-lv="A">A · 0 a 7 años</button><button class="mbtn b ${p.level === 'B' ? 'sel' : ''}" data-lv="B">B · 8 años o más</button>
       ${['es', 'en', 'bi'].map((l) => `<button class="mbtn p ${p.lang === l ? 'sel' : ''}" data-lg="${l}">${{ es: 'Español', en: 'English', bi: 'Bilingüe' }[l]}</button>`).join('')}</div>
@@ -213,6 +267,7 @@ export async function openParent(data, onChange) {
       <table class="tbl"><tr><th>Habilidad</th><th>Grado</th><th>Retos</th><th>Aciertos al 1.er intento</th></tr>${rows}</table>
       <h3>Para repasar</h3><div>${weakNames.length ? '⚠️ ' + weakNames.join(', ') : 'Aún no hay habilidades con dificultad marcada (se muestran tras 3 retos).'}</div>
       <p style="font-size:14px;color:#567">Todo se guarda solo en este dispositivo.</p>`;
+    const nc = s.body.querySelector('#noclave'); if (nc) nc.onclick = () => { delete p.clave; save(); draw(); };
     s.body.querySelectorAll('[data-pi]').forEach((b) => { b.onclick = () => { pi = +b.dataset.pi; draw(); }; });
     s.body.querySelectorAll('[data-lv]').forEach((b) => { b.onclick = () => { p.level = b.dataset.lv; save(); onChange(); draw(); }; });
     s.body.querySelectorAll('[data-lg]').forEach((b) => { b.onclick = () => { p.lang = b.dataset.lg; save(); onChange(); draw(); }; });

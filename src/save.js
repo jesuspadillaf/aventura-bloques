@@ -88,10 +88,13 @@ export function removePlayer(i) {
 /** Borra el avance de UN jugador (misiones, monedas, ropa comprada, aciertos). Conserva nombre, nivel e idioma. */
 export function resetProfile(i) {
   const d = load(), old = d.profiles[i];
-  const p = newProfile(old.id, old.level, old.name); p.lang = old.lang;
+  const p = newProfile(old.id, old.level, old.name); p.lang = old.lang; if (old.clave) p.clave = old.clave;
   d.profiles[i] = p; save();
 }
 export function resetAll() { data = defaults(); save(); }
+
+/** Color fijo de cada jugador, para notar de un vistazo quién está jugando. */
+export const playerColor = (i) => ['#a855f7', '#0fa968', '#ff7a00', '#2d9cff', '#e63975', '#d63b3b'][i % 6];
 
 /** Avance de un mundo "de ficha" (Caracas, Madrid…) para un jugador. */
 export function worldState(p, id) { p.worlds = p.worlds || {}; return (p.worlds[id] = Object.assign({ done: {}, started: {}, prog: {} }, p.worlds[id])); }

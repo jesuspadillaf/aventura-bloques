@@ -1,7 +1,8 @@
 // Arranque y bucle principal.
+import { suave, ambientar } from './world/suave.js';
 import * as THREE from '../lib/three.module.js';
 import { GAME, DEFAULT_LOOKS } from './config.js';
-import { load, save, profileName } from './save.js';
+import { load, save, profileName, playerColor } from './save.js';
 import { createTouchControls } from './controls/touch.js';
 import { createKeyboardControls } from './controls/keyboard.js';
 import { build as buildSanAntonio } from './world/sanantonio.js';
@@ -60,12 +61,14 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
+suave.activo = !/[?&]suave=0/.test(location.search); // antes de crear cualquier pieza
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 500);
 
 const world = SPEC ? buildWorld(scene, SPEC) : DENVER ? buildDenver(scene) : ITALIA ? buildItalia(scene) : GUAYANA ? buildGuayana(scene) : SANTIAGO ? buildSantiago(scene) : buildSanAntonio(scene);
 const player = new Player(scene, world, activeP().look);
 player.pos.set(world.spawn.x, 0, world.spawn.z);
+const ambiente = ambientar(scene, world.heightAt ? (x, z) => world.heightAt(x, z) : undefined);
 const cam = new FollowCamera(camera, world.colliders);
 cam.yaw = 0.5;
 
@@ -123,6 +126,7 @@ function refreshHud() {
   const p = activeP();
   $('hudCoins').textContent = '🪙 ' + (p.coins || 0); $('hudStars').textContent = '⭐ ' + (p.stars || 0);
   $('swName').textContent = profileName(data.active);
+  $('btnSwitch').style.background = playerColor(data.active);
 }
 setRewardHook(refreshHud);
 function applyNames() {
@@ -288,6 +292,7 @@ function frame() {
   }
   cam.update(dt, player.pos, input);
   world.update(dt, player.pos);
+  ambiente(dt);
   photoFloat(now / 1000);
 
   dog.update(dt, player, world.hidden);
