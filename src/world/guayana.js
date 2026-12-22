@@ -86,13 +86,13 @@ export function build(scene) {
   for (let k = 0; k < 12; k++) water(12 - k * 0.7, 1.25, 30 + k * 0.35, -46.6 - k * 1.2, CA_T, 0.06);                      // el Caroní entra oscuro al Orinoco...
   for (let k = 0; k < 12; k++) { water(1.6, 0.9, 30 + 6.6 - k * 0.4 + (k % 2) * 0.6, -47 - k * 1.25, 0x7a5a3a, 0.065); water(1.6, 0.9, 30 - 6.6 + k * 0.4 - (k % 2) * 0.6, -47 - k * 1.25, 0x8a6a3a, 0.065); } // ...y se va mezclando
   const pave = (w, d, x, z, col = 0xffe8c9, y = 0.03) => S.add(w, 0.06, d, col, x, y, z, F);
-  pave(124, 7, -2, 4.5, 0x4a5568, 0.03);                                          // avenida Guayana
-  for (let x = -58; x < 24; x += 4) S.add(2, 0.02, 0.25, 0xffe14a, x, 0.07, 4.5, F);
+  pave(124, 7, -2, 4.5, 0x4a5568, 0.055);                                          // avenida Guayana
+  for (let x = -58; x < 24; x += 4) S.add(2, 0.02, 0.25, 0xffe14a, x, 0.095, 4.5, F);
   pave(36, 30, -2, -14, 0xffe0b0); pave(30, 26, -2, -14, 0xffd0a0, 0.04);        // plaza de Guayana
   pave(124, 5, -2, -43.5, 0xffe8c9);                                              // malecón del Orinoco
-  pave(44, 8, -37, 12, 0xffe0c0); pave(6, 80, 18, 5, 0xffe8c9);                   // plaza del mall y paseo
+  pave(44, 8, -37, 12, 0xffe0c0); pave(6, 80, 18, 5, 0xffe8c9, 0.02);                   // plaza del mall y paseo
   pave(40, 40, -40, -23, 0xffd9d9, 0.025);                                        // parque La Navidad
-  pave(46, 36, 8, 20, 0xe8d9b0, 0.02);
+  pave(39, 36, 4.5, 20, 0xe8d9b0, 0.008);                                      // arena del parque: termina en la orilla del Caroní
 
   // ---- Colisión de los ríos (con huecos para los puentes)
   S.add(500, 0.1, 0.3, 0xffffff, 0, 0.06, -46.1, F);

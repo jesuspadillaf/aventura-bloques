@@ -12,9 +12,12 @@ export function createBatch({ basic = false } = {}) {
   function separar(w, h, d, x, y, z, c) {
     const x0 = x - w / 2, x1 = x + w / 2, z0 = z - d / 2, z1 = z + d / 2;
     const debajo = planos.filter((p) => p.c !== c && x1 - p.x0 > 0.05 && p.x1 - x0 > 0.05 && z1 - p.z0 > 0.05 && p.z1 - z0 > 0.05);
-    let top = y + h / 2;
-    for (let n = 0; n < 12 && debajo.some((p) => Math.abs(p.y - top) < 0.012); n++) top += 0.013;
-    planos.push({ x0, x1, z0, z1, y: top, c });
+    const base = y + h / 2, choca = (t) => debajo.find((p) => Math.abs(p.y - t) < 0.012);
+    let top = base, p = choca(top);
+    // se respeta quién iba encima: el que era más bajo baja un poco más; si no, sube
+    let paso = p && base < p.base ? -0.013 : 0.013;
+    for (let n = 0; n < 12 && p; n++) { if (top + paso < 0.016) paso = 0.013; top += paso; p = choca(top); }
+    planos.push({ x0, x1, z0, z1, y: top, base, c });
     return top - h / 2;
   }
   const lists = { cast: { p: [], n: [], c: [], i: [], count: 0 }, flat: { p: [], n: [], c: [], i: [], count: 0 } };
