@@ -75,8 +75,9 @@ export function ambientar(scene, heightAt = () => 0) {
   const agua = new THREE.MeshPhongMaterial({ color: 0x5fd0ff, specular: 0xffffff, shininess: 70, transparent: true, opacity: 0.5, flatShading: true });
   for (const f of suave.suelos) {
     const w = f.x1 - f.x0, d = f.z1 - f.z0; if (w * d < 24 || !esAgua(f) || heightAt((f.x0 + f.x1) / 2, (f.z0 + f.z1) / 2) > 0.05) continue;
+    if (arriba((f.x0 + f.x1) / 2, (f.z0 + f.z1) / 2).y > f.y + 0.01) continue; // solo la capa de arriba: dos ondas cruzadas parpadean
     const geo = new THREE.PlaneGeometry(w, d, Math.min(60, Math.ceil(w / 2)), Math.min(60, Math.ceil(d / 2))); geo.rotateX(-Math.PI / 2);
-    const m = new THREE.Mesh(geo, agua); m.position.set((f.x0 + f.x1) / 2, f.y + 0.07, (f.z0 + f.z1) / 2); scene.add(m);
+    const m = new THREE.Mesh(geo, agua); m.position.set((f.x0 + f.x1) / 2, f.y + 0.09, (f.z0 + f.z1) / 2); scene.add(m);
     const P = geo.attributes.position;
     anims.push((dt, t) => { for (let i = 0; i < P.count; i++) P.setY(i, Math.sin(P.getX(i) * 0.9 + t * 1.8) * 0.035 + Math.cos(P.getZ(i) * 1.3 + t * 1.4) * 0.03); P.needsUpdate = true; });
   }

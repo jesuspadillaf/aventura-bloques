@@ -137,10 +137,27 @@ export function build(scene) {
   for (let i = 0; i < 7; i++) { S.add(0.9, 10.2, 5.2, 0xa9b0c0, 18.5 + i * 2.8 + 0.5, 5.1, dz); }
   for (let i = 0; i < 6; i++) { S.add(1.7, 5.4, 0.5, 0x2f3b52, 20.4 + i * 2.8 + 0.5, 4.5, dz - 2.6); S.add(1.7, 0.4, 0.6, 0xffd23f, 20.4 + i * 2.8 + 0.5, 7.4, dz - 2.7); }
   S.add(CX1 - CX0 + 12, 7.6, 26, 0x5f9fd8, 30, 3.8, 64, F); S.add(CX1 - CX0 + 12, 0.1, 26, 0x7fbfee, 30, 7.62, 64, F);   // lago (embalse)
-  const falls = [];
-  for (let i = 0; i < 6; i++) { const m = block(1.3, 6.5, 0.4, 0xffffff, 20.4 + i * 2.8 + 0.5, 3.9, dz - 3.0, false); m.material = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.0 }); scene.add(m); falls.push(m); }
+  // cortinas de agua: la textura corre hacia abajo (sin parpadeos) y crecen al abrir las compuertas
+  const chorro = document.createElement('canvas'); chorro.width = 64; chorro.height = 256;
+  const g2 = chorro.getContext('2d'); g2.fillStyle = 'rgba(150,215,255,.85)'; g2.fillRect(0, 0, 64, 256);
+  for (let i = 0; i < 70; i++) { const x = rand() * 60, y = rand() * 256, h = 30 + rand() * 60; g2.fillStyle = `rgba(255,255,255,${0.35 + rand() * 0.5})`; g2.fillRect(x, y, 2 + rand() * 4, h); g2.fillRect(x, y - 256, 2 + rand() * 4, h); }
+  const flujo = new THREE.CanvasTexture(chorro); flujo.colorSpace = THREE.SRGBColorSpace; flujo.wrapS = flujo.wrapT = THREE.RepeatWrapping;
+  const agua = new THREE.MeshBasicMaterial({ map: flujo, transparent: true, depthWrite: false });
+  const ALTO = 7, falls = [], espumas = [];
+  const cortina = new THREE.PlaneGeometry(1.5, ALTO); cortina.translate(0, -ALTO / 2, 0); // cuelga desde arriba
+  const gota = new THREE.IcosahedronGeometry(0.45, 1), blanco = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x6f95b5 });
+  for (let i = 0; i < 6; i++) {
+    const x = 20.4 + i * 2.8 + 0.5;
+    const m = new THREE.Mesh(cortina, agua); m.position.set(x, ALTO + 0.1, dz - 3.05); m.rotation.y = Math.PI; scene.add(m); falls.push(m);
+    for (const [dx, r] of [[-0.45, 1], [0.1, 1.3], [0.55, 0.85]]) { const e = new THREE.Mesh(gota, blanco); e.position.set(x + dx, 0.15, dz - 3.3); scene.add(e); espumas.push([e, r]); }
+  }
   const gate = { open: false, k: 0 };
-  anims.push((dt, t) => { gate.k += ((gate.open ? 1 : 0) - gate.k) * Math.min(1, dt * 1.5); falls.forEach((m, i) => { m.material.opacity = 0.15 + gate.k * 0.65 + Math.sin(t * 8 + i) * 0.06 * gate.k; m.scale.y = 0.4 + gate.k * 0.6 + Math.sin(t * 6 + i) * 0.04; m.position.y = 3.9 - (1 - m.scale.y) * 3.2; }); });
+  anims.push((dt, t) => {
+    gate.k += ((gate.open ? 1 : 0) - gate.k) * Math.min(1, dt * 1.5);
+    flujo.offset.y = (flujo.offset.y + dt * 0.9) % 1;
+    falls.forEach((m) => { m.visible = gate.k > 0.02; m.scale.y = Math.max(0.02, gate.k); });
+    espumas.forEach(([e, r], i) => { const v = gate.k * r * (1 + Math.sin(t * 2.5 + i) * 0.12); e.visible = v > 0.02; e.scale.set(v, v * 0.6, v); });
+  });
   // casa de máquinas (con letrero) y tuberías
   S.add(18, 11, 14, 0x7a8ca8, 8, 5.5, 46); S.add(18.6, 0.8, 14.6, 0xe9edf5, 8, 11.4, 46); solid(8, 46, 18, 14, 99);
   for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) S.add(2.2, 2.0, 0.2, 0x9fe3ff, 2 + i * 4.2, 4 + k * 2.8, 38.9);
