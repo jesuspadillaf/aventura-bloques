@@ -21,7 +21,7 @@ function render() {
   load();
   const p = profile(pi);
   seg($('segP'), [[0, profileName(0)], [1, profileName(1)]], pi, (v) => { pi = v; });
-  seg($('segL'), [['A', 'A · 7 años'], ['B', 'B · 11 años']], p.level, (v) => { p.level = v; save(); });
+  seg($('segL'), [['A', 'A · 0 a 7 años'], ['B', 'B · 8 años o más']], p.level, (v) => { p.level = v; save(); });
   seg($('segI'), [['es', 'Español'], ['en', 'English'], ['bi', 'Bilingüe']], p.lang, (v) => { p.lang = v; save(); });
 
   const box = $('skills'); box.innerHTML = '';

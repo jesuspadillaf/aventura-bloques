@@ -112,6 +112,19 @@ STYLES.bluegrass = {
   melody: [[86, 83, 79, 83, 86, 88, 86, null], [83, 79, 76, 79, 83, 86, 83, null], [84, 88, 91, 88, 84, 79, 84, null], [83, 86, 79, 83, 86, 83, 79, null],
     [86, 88, 91, 88, 86, 83, 86, null], [84, 81, 84, 88, 84, 81, 79, null], [81, 86, 90, 86, 81, 78, 81, null], [79, 83, 86, 91, 86, 83, 79, null]],
 };
+// Estilos originales de los demás mundos: bassAt/stabAt/tickAt dicen en qué golpes del compás suena cada cosa.
+const soft = (eighth, per, chords, prog, melody, bassAt, stabAt, tickAt, extra = {}) => Object.assign({ eighth, per, bars: 8, pluck: true, chords, prog, melody, bassAt, stabAt, tickAt }, extra);
+const AM = { Am: { bass: [45, 52], stab: [57, 60, 64] }, Dm: { bass: [38, 45], stab: [57, 62, 65] }, E: { bass: [40, 47], stab: [56, 59, 64] } };
+const CM = { C: { bass: [48, 55], stab: [55, 60, 64] }, F: { bass: [41, 48], stab: [57, 60, 65] }, G: { bass: [43, 50], stab: [55, 59, 62] } };
+const DR = { D: { bass: [38, 45], stab: [50, 57, 62] } };
+const bars = (p) => [p[0], p[1], p[2], p[3], p[0], p[1], p[4], p[5]];
+STYLES.pasodoble = soft(0.16, 4, AM, ['Am', 'Am', 'E', 'Am', 'Dm', 'Am', 'E', 'Am'], bars([[76, 77, 76, 72], [69, null, 72, 76], [80, 83, 80, 76], [81, null, null, null], [77, 76, 74, 71], [69, null, null, null]]), [0, 2], [1, 3], [0, 1, 2, 3]);
+STYLES.samba = soft(0.13, 8, CM, ['C', 'C', 'G', 'C', 'C', 'F', 'G', 'C'], bars([[76, null, 79, 76, null, 79, 81, null], [84, null, 81, 79, null, 76, 72, null], [74, null, 77, 79, null, 83, 79, null], [76, null, 72, null, 76, 79, null, null], [81, null, 77, 81, null, 84, 83, null], [84, null, null, null, 79, null, null, null]]), [0, 3, 4, 7], [2, 5], [0, 1, 2, 3, 4, 5, 6, 7]);
+STYLES.musette = soft(0.2, 6, CM, ['C', 'C', 'G', 'G', 'F', 'C', 'G', 'C'], bars([[76, null, 79, 84, null, 83], [81, null, 79, 76, null, null], [74, null, 77, 83, null, 81], [79, null, 77, 74, null, null], [81, 84, 81, 77, null, 81], [84, null, null, null, null, null]]), [0], [2, 4], []);
+STYLES.pentatonica = soft(0.22, 4, CM, ['C', 'C', 'G', 'C', 'C', 'F', 'G', 'C'], bars([[84, 86, 88, 91], [88, null, 86, 84], [81, 84, 86, 81], [84, null, null, null], [91, 93, 91, 88], [86, 84, null, null]]), [0], [2], [3]);
+STYLES.oud = soft(0.17, 8, AM, ['Am', 'Am', 'E', 'Am', 'Dm', 'Am', 'E', 'Am'], bars([[69, 70, 73, 74, 76, null, 74, 73], [70, null, 69, null, 73, 74, null, null], [76, 77, 76, 74, 73, null, 70, null], [69, null, null, null, 69, 70, 69, null], [74, 76, 77, 80, 81, null, 77, 76], [73, 70, 69, null, null, null, null, null]]), [0, 3, 6], [], [0, 2, 3, 4, 6]);
+STYLES.raga = soft(0.18, 8, DR, ['D', 'D', 'D', 'D', 'D', 'D', 'D', 'D'], bars([[74, null, 76, 78, 81, null, 78, 76], [74, null, null, 69, 74, null, null, null], [78, 81, 83, 81, 85, 86, null, null], [83, 81, 78, 76, 74, null, null, null], [86, 85, 83, 81, 78, 81, 76, null], [74, null, null, null, null, null, null, null]]), [0, 4], [2, 6], [0, 3, 4, 6, 7]);
+STYLES.outback = soft(0.16, 8, CM, ['C', 'C', 'F', 'C', 'C', 'F', 'G', 'C'], bars([[72, null, 76, 79, 81, null, 79, null], [76, 74, 72, null, 67, null, 72, null], [77, null, 81, 84, 81, null, 77, null], [76, null, 79, null, 72, null, null, null], [83, 81, 79, 77, 79, null, 74, null], [72, null, null, null, 84, null, null, null]]), [0, 4], [2, 6], [1, 3, 5, 7]);
 let style = STYLES.polka, styleName = 'polka';
 let timer = null, nextT = 0, step = 0, loopsLeft = 0, playing = false;
 let accordionGain = null;
@@ -133,7 +146,11 @@ function accordion(m, t, dur) {
 function scheduleStep(t) {
   const E = style.eighth, per = style.per, bar = Math.floor(step / per) % style.bars, beat = step % per, d = t - ctx.currentTime;
   const ch = style.chords[style.prog[bar]];
-  if (styleName === 'bluegrass') {
+  if (style.bassAt) {
+    if (style.bassAt.includes(beat)) tone(hz(ch.bass[beat === 0 ? 0 : 1]), E * 2, { type: 'triangle', vol: 0.42, delay: d, bus: musBus });
+    if (style.stabAt.includes(beat)) ch.stab.forEach((m, i) => tone(hz(m), E * 0.8, { type: 'triangle', vol: 0.06, delay: d + i * 0.01, bus: musBus }));
+    if (style.tickAt.includes(beat)) noise(0.04, { vol: beat % 2 ? 0.035 : 0.07, hp: 6000, delay: d, bus: musBus });
+  } else if (styleName === 'bluegrass') {
     if (beat % 4 === 0) tone(hz(ch.bass[0]), E * 3, { type: 'triangle', vol: 0.45, delay: d, bus: musBus });
     if (beat % 4 === 2) tone(hz(ch.bass[1]), E * 3, { type: 'triangle', vol: 0.4, delay: d, bus: musBus });
     if (beat % 2 === 1) ch.stab.forEach((m, i) => tone(hz(m), E * 0.7, { type: 'triangle', vol: 0.06, delay: d + i * 0.008, bus: musBus }));

@@ -1,5 +1,5 @@
 // Las 6 misiones de Denver, Colorado (deportes y Montañas Rocosas). Cada una guarda su avance en profile.mis5 (por jugador).
-// Mezclan minijuegos de deporte (tocar «¡Ahora!» cuando la barra pase por la zona verde) con preguntas de nivel A (7 años) o B (11 años).
+// Mezclan minijuegos de deporte (tocar «¡Ahora!» cuando la barra pase por la zona verde) con preguntas de nivel A (0 a 7 años) o B (8 años o más).
 // Nunca se pierde: si fallas, la zona verde se hace más grande y puedes intentarlo otra vez.
 import * as THREE from '../lib/three.module.js';
 import { block } from './characters/voxel.js';

@@ -1,5 +1,6 @@
 // Diploma de final: se dibuja en un canvas (sin servidor, sin imagenes externas).
 import { openSheet } from './modal.js';
+import { SPECS } from './worlds/index.js';
 
 const TXT = {
   es: { top: 'DIPLOMA DE EXPLORADORA', cert: 'Se le entrega este diploma a', why: 'por completar las 6 misiones de San Antonio en Bloques', whyScl: 'por completar las 6 misiones de Santiago de Chile', whyGy: 'por completar las 6 misiones de Puerto Ordaz, Venezuela', whyIt: 'por completar las 6 misiones de Italia: Roma y Sicilia', whyDen: 'por completar las 6 misiones de Denver, Colorado: deportes y Montañas Rocosas', st: 'Estrellas', co: 'Monedas', sk: 'Calcomanías', fin: '¡Una gran exploradora!' },
@@ -7,7 +8,7 @@ const TXT = {
 };
 
 export function allMissionsDone(p, world = 'sanantonio') {
-  const m = p && (world === 'denver' ? p.mis5 : world === 'italia' ? p.mis4 : world === 'guayana' ? p.mis3 : world === 'santiago' ? p.mis2 : p.mis);
+  const m = p && (SPECS[world] ? (p.worlds || {})[world] : world === 'denver' ? p.mis5 : world === 'italia' ? p.mis4 : world === 'guayana' ? p.mis3 : world === 'santiago' ? p.mis2 : p.mis);
   const d = (m && m.done) || {};
   return [1, 2, 3, 4, 5, 6].every((n) => d[n]);
 }
@@ -34,7 +35,8 @@ export function diplomaImage(name, p, world = 'sanantonio') {
   while (g.measureText(name).width > W - 260 && fs > 40) { fs -= 4; g.font = `800 ${fs}px system-ui, sans-serif`; }
   g.fillStyle = '#19a3d6'; g.fillText(name, W / 2, 430);
   g.fillStyle = '#ffb800'; g.fillRect(W / 2 - 300, 490, 600, 6);
-  g.fillStyle = '#334'; g.font = '600 30px system-ui, sans-serif'; g.fillText(world === 'denver' ? t.whyDen : world === 'italia' ? t.whyIt : world === 'guayana' ? t.whyGy : world === 'santiago' ? t.whyScl : t.why, W / 2, 545);
+  g.fillStyle = '#334'; g.font = '600 30px system-ui, sans-serif'; g.font = '600 28px system-ui, sans-serif';
+  g.fillText(SPECS[world] ? (p.lang === 'en' ? `for completing all 6 missions in ${SPECS[world].name}` : `por completar las 6 misiones de ${SPECS[world].name}`) : world === 'denver' ? t.whyDen : world === 'italia' ? t.whyIt : world === 'guayana' ? t.whyGy : world === 'santiago' ? t.whyScl : t.why, W / 2, 545);
   g.font = '700 36px system-ui, sans-serif';
   g.fillText(`⭐ ${t.st}: ${p.stars || 0}     🪙 ${t.co}: ${p.coins || 0}     🎟 ${t.sk}: ${countOf(p.stickers)}`, W / 2, 625);
   g.fillStyle = '#d6246e'; g.font = '800 38px system-ui, sans-serif'; g.fillText(t.fin, W / 2, 685);

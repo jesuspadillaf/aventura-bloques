@@ -34,3 +34,9 @@ Etapa actual: 1 de 5 (base, casa, jugadora que camina).
 - Instalar en iPad: abrir la dirección en Safari → botón Compartir → «Añadir a pantalla de inicio». Se abre a pantalla completa.
 - Privacidad: el juego no hace ninguna petición a otros dominios (sin analítica, anuncios, chat ni cuentas). Los nombres y el avance viven solo en el `localStorage` del dispositivo.
 - Para publicar en GitHub Pages: repositorio **público**, rama `main`, Settings → Pages → «Deploy from a branch» → `main` / `(root)`.
+
+## Mundos "de ficha" (Caracas, Madrid, Río, París, China, Egipto, India, Australia)
+- Cada mundo es un archivo en `src/worlds/` (lugares, misiones y preguntas). El motor común es `engine.js`, las misiones `missions.js` y el registro `index.js`.
+- Para agregar otro: crear su ficha, sumarla en `index.js` (con latitud y longitud, para el mapamundi) y en `sw.js`.
+- El mapa del mundo para elegir destino está en `src/worldmap.js`.
+- Niveles de edad: A (0 a 7 años) y B (8 años o más).

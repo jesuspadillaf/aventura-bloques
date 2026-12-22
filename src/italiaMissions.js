@@ -1,5 +1,5 @@
 // Las 6 misiones de Italia (Roma y Delia, en Sicilia). Cada una guarda su avance en profile.mis4 (por jugador).
-// Mezclan juego con historia, geografía y cultura: preguntas de nivel A (7 años) o B (11 años), sin castigo si te equivocas.
+// Mezclan juego con historia, geografía y cultura: preguntas de nivel A (0 a 7 años) o B (8 años o más), sin castigo si te equivocas.
 import * as THREE from '../lib/three.module.js';
 import { block } from './characters/voxel.js';
 import { sfx, startMusic } from './audio.js';

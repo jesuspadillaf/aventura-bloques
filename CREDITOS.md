@@ -42,5 +42,37 @@ Todas las fotos vienen de Wikimedia Commons con licencias libres. Se reducen de 
 | Union Station (`de_union.jpg`) | Chris Mitchell | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Union_Station_Denver.jpg |
 | Denver y las Rocosas (`de_rocosas.jpg`) | Justusco | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Mount_Blue_Sky_with_Denver_Skyline,_Colorado_(US).jpg |
 | Un alce de las Rocosas (`de_elk.jpg`) | NPS Natural Resources | Public domain | https://commons.wikimedia.org/wiki/File:Elk_in_Rocky_Mountain_National_Park_(30905165204).jpg |
+| El Panteón Nacional (`ccs_panteon.jpg`) | Wilfredo Rodríguez (Wilfredor) | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Panteon_Nacional_de_Caracas.jpg |
+| El cerro Ávila (`ccs_avila.jpg`) | Paolo Costa Baldi | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Caribbean_Sea,_Avila_Mt,_Caracas_Panorama.jpg |
+| La Ciudad Universitaria (`ccs_ucv.jpg`) | Wilfredo Rodríguez (Wilfredor) | CC0 | https://commons.wikimedia.org/wiki/File:Biblioteca_de_la_Universidad_Central_de_Venezuela.jpg |
+| La arepa (`ccs_arepa.jpg`) | Steven Depolo from Grand Rapids, MI, USA | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Arepitas_Food_Macro.jpg |
+| La Puerta de Alcalá (`mad_alcala.jpg`) | CARLOS TEIXIDOR CADENAS | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:2026._La_Puerta_de_Alcal%C3%A1_(Madrid)._Espa%C3%B1a._Spain.jpg |
+| La Plaza Mayor (`mad_mayor.jpg`) | Jorge Franganillo | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Madrid_Plaza_Mayor_(48733706273).jpg |
+| El Palacio Real (`mad_palacio.jpg`) | Tim Adams | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Palacio_Real_de_Madrid_Julio_2016_(cropped).jpg |
+| El Oso y el Madroño (`mad_oso.jpg`) | Rafesmar | CC BY-SA 3.0 es | https://commons.wikimedia.org/wiki/File:Oso_Madro%C3%B1o_y_Sol.jpg |
+| El Cristo Redentor (`rio_cristo.jpg`) | Arne Müseler | CC BY-SA 3.0 de | https://commons.wikimedia.org/wiki/File:Christ_the_Redeemer_-_Cristo_Redentor.jpg |
+| El Pan de Azúcar (`rio_pan.jpg`) | Arne Müseler | CC BY-SA 3.0 de | https://commons.wikimedia.org/wiki/File:P%C3%A3o_de_A%C3%A7ucar_-_Sugarloaf_Mountain_-_Zuckerhut_-_2022.jpg |
+| El Maracaná (`rio_maracana.jpg`) | Arne Müseler | CC BY-SA 3.0 de | https://commons.wikimedia.org/wiki/File:Maracana_2022.jpg |
+| La playa de Copacabana (`rio_copa.jpg`) | bisonlux | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Praia_de_Copacabana_-_Rio_de_Janeiro,_Brasil.jpg |
+| La Torre Eiffel (`par_eiffel.jpg`) | Benh LIEU SONG | Public domain | https://commons.wikimedia.org/wiki/File:Tour_Eiffel_Wikimedia_Commons_(cropped).jpg |
+| El Arco del Triunfo (`par_arco.jpg`) | ZeusUpsistos | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Arc_de_Triomphe_-_Ao%C3%BBt_2026.jpg |
+| El museo del Louvre (`par_louvre.jpg`) | Benh LIEU SONG (Flickr) | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Louvre_Museum_Wikimedia_Commons.jpg |
+| Notre-Dame (`par_notre.jpg`) | Ali Sabbagh | CC0 | https://commons.wikimedia.org/wiki/File:Notre-Dame_de_Paris,_4_October_2017.jpg |
+| La Gran Muralla (`chn_muralla.jpg`) | Severin.stalder | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:The_Great_Wall_of_China_at_Jinshanling-edit.jpg |
+| La Ciudad Prohibida (`chn_prohibida.jpg`) | Pixelflake | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:The_Forbidden_City_-_View_from_Coal_Hill.jpg |
+| El panda gigante (`chn_panda.jpg`) | J. Patrick Fischer | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Grosser_Panda.JPG |
+| El Templo del Cielo (`chn_templo.jpg`) | Shujianyang | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Temple_of_Heaven_20160323_01.jpg |
+| Las pirámides de Giza (`egy_piramides.jpg`) | KennyOMG | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Pyramids_of_the_Giza_Necropolis.jpg |
+| La Gran Esfinge (`egy_esfinge.jpg`) | Hesham Ebaid | CC0 | https://commons.wikimedia.org/wiki/File:Sphinx_with_the_third_pyramid.jpg |
+| La faluca del Nilo (`egy_faluca.jpg`) | Marc Ryckaert (MJJR) | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Felucca_R02.jpg |
+| La máscara de Tutankamón (`egy_mascara.jpg`) | Roland Unger | Public domain | https://commons.wikimedia.org/wiki/File:CairoEgMuseumTaaMaskMostlyPhotographed.jpg |
+| El Taj Mahal (`ind_taj.jpg`) | Yann; edited by Jim Carter | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Taj_Mahal_(Edited).jpeg |
+| El Fuerte Rojo (`ind_fuerte.jpg`) | PerSona77 | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Delhi_fort.jpg |
+| La fiesta Holi (`ind_holi.jpg`) | Piyush Choudhary | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Himachali_people_covered_in_holi_colours,_dancing._01.jpg |
+| El elefante asiático (`ind_elefante.jpg`) | Yathin S Krishnappa | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Elephas_maximus_(Bandipur).jpg |
+| La Ópera de Sídney (`aus_opera.jpg`) | Matthew Field | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Sydney_opera_house_side_view.jpg |
+| El Puente de la Bahía (`aus_puente.jpg`) | Servite et contribuere | CC0 | https://commons.wikimedia.org/wiki/File:Sydney_Harbour_Bridge-16_October_2025.jpg |
+| Uluru (`aus_uluru.jpg`) | Ek2030372672 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:ULURU.jpg |
+| El koala (`aus_koala.jpg`) | Diliff | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Koala_climbing_tree.jpg |
 
 Licencias: CC0 (dominio público), CC BY y CC BY-SA (https://creativecommons.org/licenses/). Las fotos reducidas pueden ser recortes o versiones de menor tamaño de las originales.
