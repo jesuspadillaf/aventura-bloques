@@ -1,9 +1,11 @@
 // Río de Janeiro, Brasil: Cristo Redentor, Pan de Azúcar, samba, Maracaná y la playa de Copacabana.
 import { define, disc } from './define.js';
+import { propio, spot, gather, trip, climb, fiesta, hill, hillBoxes } from './comun.js';
+import { rhythmGame, throwGame } from './juegos.js';
 
 const flag = (g, w, h) => { g.fillStyle = '#009b3a'; g.fillRect(0, 0, w, h); g.fillStyle = '#fedf00'; g.beginPath(); g.moveTo(w / 2, 18); g.lineTo(w - 22, h / 2); g.lineTo(w / 2, h - 18); g.lineTo(22, h / 2); g.fill(); disc(g, w / 2, h / 2, 46, '#002776'); g.strokeStyle = '#fff'; g.lineWidth = 8; g.beginPath(); g.arc(w / 2, h / 2 + 55, 68, -2.25, -0.9); g.stroke(); };
 
-export default define({
+const base = {
   id: 'rio', name: 'Río de Janeiro', icon: '🏖️', country: 'Brasil', continent: 'América del Sur', lat: -22.9, lon: -43.2,
   music: 'samba', musicMsg: '🥁 ¡Samba!', sky: 0x72d4ff, ground: [0x38d66b, 0x2ec75f], outside: 0x1fb0d8, accent: 0x009b3a, flagPaint: flag, plaza: 0xf4f1ea,
   welcome: 'BEM-VINDOS AO RIO', welcomeSub: 'Brasil · aquí se habla portugués',
@@ -56,4 +58,48 @@ export default define({
     e: [['¿Qué animal de pico grande vive en Brasil?', 'Which animal with a big beak lives in Brazil?', ['El tucán', 'The toucan'], ['El pingüino rey', 'The king penguin'], ['El búho nival', 'The snowy owl'], '¡El tucán, con su pico de colores!', 'The toucan, with its colorful beak!'],
       ['¿Cuál es el gran río y selva del norte de Brasil?', 'What is the great river and rainforest in northern Brazil?', ['El Amazonas', 'The Amazon'], ['El Nilo', 'The Nile'], ['El Sena', 'The Seine'], 'La selva amazónica es la más grande del mundo.', 'The Amazon is the largest rainforest in the world.']],
   },
+};
+
+// Río: un cerro que se sube a pie, teleférico al Pan de Azúcar, samba, penales y playa.
+const SHELL = (add) => { add(0.7, 0.2, 0.6, 0xffb6c9, 0, 0.15, 0); add(0.45, 0.2, 0.4, 0xfff0f5, 0, 0.3, 0); };
+const PARTY = [0, 26];
+
+export default propio(base, {
+  spawn: { x: 0, z: 10 }, radio: { x: -7, z: 9 }, home: { mom: [-3, 5], dad: [3, 5], sister: [6, 8] }, party: PARTY, trees: 34, flowers: true,
+  at: [[-36, -36, -22, -16, 0, true], [30, -30, 16, -16], [-34, 18, -28, 32, Math.PI / 2], [32, 16, 18, 27, -Math.PI / 2], [0, 44, -16, 36, Math.PI]],
+  heightAt: hill(-36, -36, 18, 6),
+  terrain(k) {
+    hillBoxes(k, -36, -36, 18, 6, 0x2f8a4e, 0x277a43);
+    k.water(-60, 55, 60, 60);
+    for (let x = -58; x < 58; x += 4) k.paving(x, 37 + Math.round(Math.sin(x * 0.2)), x + 4, 41, 0xffe3a3, 0.06);
+    k.paving(-5, 2, 5, 37, 0xf4f1ea, 0.066);
+    for (let z = 3; z < 36; z += 2) k.box(9, 0.02, 0.4, 0x333a44, Math.sin(z) * 0.5, 0.12, z);
+  },
+  extra(k) {
+    const c = 0xf2f4f6, x = -36, z = -37.5, y = 6;
+    k.box(2, 1, 2, 0xc9ced6, x, y + 0.5, z); k.box(1.6, 7, 1.2, c, x, y + 4.5, z); k.box(9, 0.9, 0.9, c, x, y + 6.9, z); for (const dx of [-3.8, 3.8]) k.box(0.7, 1.5, 0.8, c, x + dx, y + 6.4, z); k.box(1.1, 1.3, 1.1, c, x, y + 8.7, z);
+    k.solid(x, z, 2, 2, 99);
+    k.board('Bem-vindos ao Rio', 'Aquí se habla portugués', 0, 1, 0);
+  },
+  ride: { mission: 1, at: [22, -20], exit: [22, -20], secs: 14, label: 'Subir al teleférico 🚡', msg: '🚡 ¡Allá vamos! Mira la bahía',
+    path: [[22, 0, -22], [26, 6, -26], [34, 17, -34], [34, 17, -34], [34, 17, -34], [26, 6, -26], [22, 0, -20]],
+    cabin(add) { add(2.4, 0.2, 2, 0xffc928, 0, -0.1, 0); add(2.4, 0.2, 2, 0xffc928, 0, 2.6, 0); for (const [x, z] of [[-1.1, -0.9], [1.1, -0.9], [-1.1, 0.9], [1.1, 0.9]]) add(0.12, 2.6, 0.12, 0xd9a300, x, 1.3, z); add(0.1, 2, 0.1, 0x555555, 0, 3.6, 0); } },
+  missions: [
+    trip({ title: 'El teleférico', icon: '🚡', how: 'Sube al Pan de Azúcar', giver: 'mom', at: [22, -20],
+      offer: ['¡Oi, {me}! Te damos la bienvenida a Río de Janeiro.', 'Vamos a subir al Pan de Azúcar en el «bondinho», el teleférico.'], line: '🚡 Ve a la estación del teleférico',
+      arrive: ['¡Qué vista tan bonita de la bahía!'], quiz: 'b', text: 'Subiste en teleférico al Pan de Azúcar.' }),
+    spot({ title: 'La escuela de samba', icon: '🥁', how: 'Repite el ritmo del carnaval', giver: 'sister',
+      offer: ['¡{me}! La escuela de samba ensaya para el carnaval.', 'Escucha con los ojos y repite el ritmo de los tambores.'], line: '🥁 Ve a la Escuela de Samba', at: [-32.5, 18], label: 'Tocar samba 🥁', quiz: 'c',
+      play: (p) => rhythmGame(p, { title: '🥁 Samba', help: 'Mira qué tambores brillan y tócalos en el mismo orden.', pads: ['🥁', '🪘', '🔔', '🪇'], win: '¡Eso es samba!' }), text: 'Tocaste samba como en el carnaval.' }),
+    spot({ title: 'Penales en el Maracaná', icon: '⚽', how: 'Mete goles en el estadio', giver: 'dad',
+      offer: ['¡{me}! El Maracaná es uno de los estadios más famosos del mundo.', '¿Metes unos goles?'], line: '⚽ Ve al Estadio Maracaná', at: [34, 16], label: 'Tirar penales ⚽', quiz: 'd',
+      play: (p) => throwGame(p, { title: '⚽ Penales', help: 'Toca hacia donde quieres patear. ¡Que la portería se mueve!', ball: '⚽', target: '🥅', bg: ['#86d0ff', '#2fb457'], win: '¡Goooool!' }), text: 'Metiste goles en el Maracaná.' }),
+    gather({ title: 'Conchas de Copacabana', icon: '🐚', how: 'Recoge conchas en la playa', giver: 'mom', what: 'Conchas',
+      offer: ['¡{me}! Copacabana es una playa muy famosa.', 'El mar dejó 5 conchas en la arena. ¿Las buscas?'],
+      points: [[-24, 39], [-12, 46], [9, 40], [20, 46], [30, 39]], drop: SHELL, quiz: 'x', text: 'Juntaste conchas en Copacabana.' }),
+    climb({ title: 'La cima del Corcovado', icon: '⛰️', how: 'Sube a pie hasta el Cristo', giver: 'dad', at: [-36, -34.5], height: 6,
+      offer: ['¡{me}! En lo alto del cerro está el Cristo Redentor.', 'Sube escalón por escalón hasta sus pies.'], line: '⛰️ Sube el cerro hasta el Cristo Redentor',
+      arrive: ['¡Llegaste! El monumento mide unos 30 metros, sin contar la base.'], quiz: 'a', text: 'Subiste el cerro del Corcovado.' }),
+    fiesta({ title: 'Carnaval', icon: '🎉', how: 'Celebra el carnaval', giver: 'sister', offer: ['¡{me}! Lo lograste todo. ¡Que empiece el carnaval!'], line: '🎉 Ve a la fiesta de carnaval', party: '¡A bailar samba!', text: 'Celebraste el carnaval con la familia y {dog}.' }, PARTY),
+  ],
 });

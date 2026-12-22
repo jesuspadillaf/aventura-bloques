@@ -73,7 +73,7 @@ export function createMissions(env) {
       s.el.style.zIndex = 90;
       const sayIt = () => { stopSpeech(); L.forEach((l) => speak(item.q[l], l)); };
       s.body.innerHTML = `<div style="text-align:center"><p style="font-size:${P().level === 'B' ? 23 : 27}px;margin:4px 0 12px;line-height:1.3">${L.map((l) => esc(item.q[l])).join('<br><small style="color:#567">')}${L.length > 1 ? '</small>' : ''}</p>
-        <div class="sgrid">${order.map((i) => `<button class="mbtn ${['g', 'b', 'y'][i]}" data-o="${i}" style="min-height:74px;flex-direction:column;font-size:21px">${L.map((l, k) => (k ? `<small>${esc(item.o[i][l])}</small>` : esc(item.o[i][l]))).join('')}</button>`).join('')}</div>
+        <div class="sgrid">${order.map((i, pos) => `<button class="mbtn ${['g', 'b', 'y'][pos]}" data-o="${i}" style="min-height:74px;flex-direction:column;font-size:21px">${L.map((l, k) => (k ? `<small>${esc(item.o[i][l])}</small>` : esc(item.o[i][l]))).join('')}</button>`).join('')}</div>
         <div id="fb" style="font-size:21px;margin:12px 0 4px;min-height:30px"></div>
         <div class="row"><button class="mbtn b" id="spk">🔊 Escuchar</button></div></div>`;
       s.body.querySelector('#spk').onclick = () => { sfx.pop(); sayIt(); };
@@ -261,8 +261,9 @@ export function createMissions(env) {
     sfx.pop(); setTimeout(() => sfx.ding(), 120);
   }
   const PARTY = () => world.spots.party;
+  let finaleOn = false; // solo en memoria: si se cierra el juego, la fiesta vuelve a empezar
   async function finale() {
-    const pr = mis().prog.m6; if (pr.running) return; pr.running = true;
+    if (finaleOn) return; finaleOn = true; const pr = mis().prog.m6;
     await env.lock(async () => {
       setBeams([]); const me = env.playerName(), lu = N().dog;
       await env.say('sister', [`¡Llegaste, ${me}! Que empiece el concierto en Red Rocks.`]);
@@ -286,7 +287,7 @@ export function createMissions(env) {
       pr.photo = true; save(); giveSticker(P(), 'foto_fam_den'); giveSticker(P(), 'lulu');
       await env.photoScreen(img);
     });
-    pr.running = false;
+    finaleOn = false;
     await complete(6, 25, `¡Qué concierto! Las Montañas Rocosas, los alces y toda la familia con ${N().dog} en Red Rocks, Colorado.`);
   }
 

@@ -1,9 +1,11 @@
 // Madrid, España: Puerta de Alcalá, Plaza Mayor, churros, el Oso y el Madroño y el Palacio Real.
 import { define, stripes, disc } from './define.js';
+import { propio, spot, gather, fiesta } from './comun.js';
+import { recipeGame, catchGame, pairsGame, jigsawGame } from './juegos.js';
 
 const flag = (g, w, h) => { stripes('h', [['#c60b1e'], ['#ffc400', 2], ['#c60b1e']])(g, w, h); disc(g, w * 0.34, h / 2, 26, '#b3401f'); };
 
-export default define({
+const base = {
   id: 'madrid', name: 'Madrid', icon: '🐻', country: 'España', continent: 'Europa', lat: 40.4, lon: -3.7,
   music: 'pasodoble', musicMsg: '💃 ¡Pasodoble!', sky: 0x8ccfff, ground: [0x6bd05a, 0x60c350], accent: 0xc60b1e, flagPaint: flag, plaza: 0xe6c9a0,
   welcome: 'BIENVENIDOS A MADRID', welcomeSub: 'España · Kilómetro cero',
@@ -55,4 +57,51 @@ export default define({
     e: [['¿Quiénes usan el Palacio Real en las ceremonias?', 'Who uses the Royal Palace for ceremonies?', ['Los reyes', 'The king and queen'], ['Los piratas', 'Pirates'], ['Los astronautas', 'Astronauts'], 'España tiene rey y reina.', 'Spain has a king and a queen.'],
       ['¿Qué baile con palmas y guitarra es famoso en España?', 'Which dance with clapping and guitar is famous in Spain?', ['El flamenco', 'Flamenco'], ['La samba', 'Samba'], ['El ballet ruso', 'Russian ballet'], 'El flamenco nació en el sur de España.', 'Flamenco was born in southern Spain.']],
   },
+};
+
+// Madrid: barcas en el estanque, churros, las 12 uvas, abanicos en la Plaza Mayor y un cuadro en el Palacio.
+const BUOY = (add) => { add(0.9, 0.4, 0.9, 0xc60b1e, 0, 0.3, 0); add(0.12, 1.3, 0.12, 0xffffff, 0, 1, 0); add(0.7, 0.45, 0.08, 0xffc400, 0.35, 1.45, 0); };
+const PARTY = [0, 36];
+const cuadro = (g, s) => { g.fillStyle = '#8ccfff'; g.fillRect(0, 0, s, s); g.fillStyle = '#6bd05a'; g.fillRect(0, s * 0.68, s, s * 0.32); g.fillStyle = '#f4efe2'; g.fillRect(s * 0.14, s * 0.36, s * 0.72, s * 0.34); g.fillStyle = '#8a93a3'; g.fillRect(s * 0.1, s * 0.3, s * 0.8, s * 0.07); g.fillStyle = '#3a5a8c'; for (let i = 0; i < 6; i++) g.fillRect(s * (0.18 + i * 0.115), s * 0.45, s * 0.05, s * 0.14); g.font = `${s * 0.17}px serif`; g.textAlign = 'center'; g.fillText('👑', s * 0.5, s * 0.22); g.fillText('🐻', s * 0.2, s * 0.9); g.fillText('🌳', s * 0.8, s * 0.88); g.fillText('☀️', s * 0.86, s * 0.18); g.fillText('🐕', s * 0.5, s * 0.92); };
+
+export default propio(base, {
+  spawn: { x: 0, z: 18 }, radio: { x: -8, z: 17 }, home: { mom: [-4, 13], dad: [4, 13], sister: [7, 17] }, party: PARTY, trees: 30, flowers: true,
+  at: [[0, -40, 17, -30], [-38, -26, -30, -10], [-34, 24, -28, 40, Math.PI / 2], [30, 24, 20, 40, -Math.PI / 2], [36, -28, 28, -12]],
+  terrain(k) {
+    k.paving(-17, -21, 17, 3, 0xd9cfb8, 0.03); k.water(-14, -18, 14, 0, 0x2a9fd0);
+    for (const x of [-14.6, 14.6]) k.box(0.7, 0.4, 19, 0xcfc7b4, x, 0.2, -9);
+    k.box(30, 0.4, 0.7, 0xcfc7b4, 0, 0.2, -18.6);
+    for (const x of [-8.5, 8.5]) k.box(12, 0.4, 0.7, 0xcfc7b4, x, 0.2, 0.6);
+    k.paving(-2, 0, 2, 4, 0x9a6a3a, 0.12);
+    // bordes: al agua solo se entra en barca
+    for (const x of [-14.6, 14.6]) k.solid(x, -9, 0.7, 19, 1);
+    k.solid(0, -18.6, 30, 0.7, 1); for (const x of [-8.5, 8.5]) k.solid(x, 0.6, 12, 0.7, 1); k.solid(0, -0.6, 5, 0.5, 1);
+    k.road(-48, 6, 48, 10); k.paving(-6, 10, 6, 32, 0xe6c9a0, 0.066);
+    for (const x of [-20, 20]) for (let z = -18; z <= 0; z += 6) k.oak(x, z, 0.8);
+  },
+  extra(k) {
+    for (const [dx, c] of [[-7, 0xc60b1e], [8, 0xffc400]]) { const d = k.mesh(0.6, 0.45, 0.9, 0xffffff, dx, 0.35, -12), h = k.mesh(0.3, 0.5, 0.3, c, dx, 0.8, -11.6); k.anim((dt, t) => { const x = dx + Math.sin(t * 0.3 + dx) * 4; d.position.x = x; h.position.x = x; }); }
+    k.board('Estanque del Retiro', 'Barcas de remo', 9, 3.5, 0);
+    k.board('Bienvenidos a Madrid', 'Kilómetro cero', -15, 16, 0);
+  },
+  mount: { home: [0, -3], exit: [0, 3], bounds: [-12.5, -16.5, 12.5, -2], floatY: 0.05, ry: Math.PI, speed: 0.9, lift: 0.1, r: 6, bob: 0.03, on: 'Subir a la barca 🚣', off: 'Volver al muelle ⚓', msg: '🚣 ¡A remar! Mueve el círculo',
+    model(add) { add(1.7, 0.35, 3.2, 0x9a6a3a, 0, 0.3, 0); for (const x of [-0.85, 0.85]) { add(0.18, 0.5, 3.2, 0xc60b1e, x, 0.6, 0); add(1.9, 0.08, 0.2, 0xd9b98a, x * 1.7, 0.75, 0); add(0.4, 0.08, 0.7, 0xd9b98a, x * 2.9, 0.6, 0); } add(1.5, 0.5, 0.18, 0xc60b1e, 0, 0.6, 1.6); add(1.5, 0.5, 0.18, 0xc60b1e, 0, 0.6, -1.6); } },
+  missions: [
+    gather({ title: 'Las barcas del Retiro', icon: '🚣', how: 'Rema entre las boyas', giver: 'mom', what: 'Boyas',
+      offer: ['¡Hola, {me}! Te damos la bienvenida a Madrid, la capital de España.', 'En el parque del Retiro se rema en barca. ¡Súbete en el muelle y toca las 4 boyas!'],
+      points: [[-10, -14], [10, -14], [11, -4], [-11, -4]], drop: BUOY, needMount: '🚣 Las boyas se tocan desde la barca', quiz: 'x', text: 'Remaste en el estanque del Retiro.' }),
+    spot({ title: 'Churros con chocolate', icon: '🥨', how: 'Atiende la churrería', giver: 'sister',
+      offer: ['¡{me}! Hay cola en la churrería.', 'Prepara cada pedido en su orden.'], line: '🥨 Ve a La Churrería', at: [-30.5, 24], label: 'Servir churros 🥨', quiz: 'c',
+      play: (p) => recipeGame(p, { title: '🥨 La churrería', help: 'Toca las cosas en el orden del pedido.', items: ['🥨', '☕', '🍫', '🥛', '🍊', '🍩'], pedido: 'Pedido', win: '¡Qué ricos quedaron!' }), text: 'Serviste churros con chocolate.' }),
+    spot({ title: 'Las doce uvas', icon: '🍇', how: 'Atrapa las uvas de la suerte', giver: 'dad',
+      offer: ['¡{me}! En España, al acabar el año se comen 12 uvas con las campanadas.', 'Ve junto al Oso y el Madroño y atrápalas.'], line: '🍇 Ve al Oso y el Madroño', at: [31, 28], label: 'Atrapar uvas 🍇', quiz: 'd',
+      play: (p) => catchGame(p, { title: '🍇 Las uvas', help: 'Mueve el plato con tu dedo y atrapa las uvas.', falls: ['🍇'], basket: '🍽️', bg: ['#23305e', '#8a6a4a'], win: '¡Feliz año nuevo!' }), text: 'Juntaste las uvas de la suerte.' }),
+    spot({ title: 'Los abanicos', icon: '🪭', how: 'Encuentra las parejas en la Plaza Mayor', giver: 'mom',
+      offer: ['¡{me}! En la Plaza Mayor un señor vende abanicos y se le desordenaron.', '¿Encuentras las parejas?'], line: '🏘️ Ve a la Plaza Mayor', at: [-38, -21], label: 'Ordenar el puesto 🪭', quiz: 'b',
+      play: (p) => pairsGame(p, { title: '🪭 El puesto', help: 'Voltea dos cartas y busca las que son iguales.', pairs: [['🪭', '🪭'], ['💃', '💃'], ['🎸', '🎸'], ['🌹', '🌹'], ['🐂', '🐂'], ['🥘', '🥘']], win: '¡Puesto ordenado!' }), text: 'Ordenaste el puesto de la Plaza Mayor.' }),
+    spot({ title: 'El cuadro del palacio', icon: '🖼️', how: 'Arma un cuadro en el Palacio Real', giver: 'dad',
+      offer: ['¡{me}! Un cuadro del Palacio Real se hizo un rompecabezas.', '¿Lo armas?'], line: '👑 Ve al Palacio Real', at: [36, -33], label: 'Armar el cuadro 🖼️', quiz: 'a',
+      play: (p) => jigsawGame(p, { title: '🖼️ El cuadro', help: 'Toca dos piezas para cambiarlas de lugar.', paint: cuadro, win: '¡Cuadro terminado!' }), text: 'Armaste el cuadro del Palacio Real.' }),
+    fiesta({ title: 'Verbena en Madrid', icon: '💃', how: 'Celebra con un pasodoble', giver: 'sister', offer: ['¡{me}! Lo lograste todo. ¡Vamos a la verbena!'], line: '🎉 Ve a la verbena', party: '¡Que suene el pasodoble!', text: 'Celebraste en Madrid con la familia y {dog}.' }, PARTY),
+  ],
 });

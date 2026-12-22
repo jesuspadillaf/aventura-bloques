@@ -40,3 +40,10 @@ Etapa actual: 1 de 5 (base, casa, jugadora que camina).
 - Para agregar otro: crear su ficha, sumarla en `index.js` (con latitud y longitud, para el mapamundi) y en `sw.js`.
 - El mapa del mundo para elegir destino está en `src/worldmap.js`.
 - Niveles de edad: A (0 a 7 años) y B (8 años o más).
+
+## Mundos "propios" (los 8 países)
+
+Una ficha con `own: true` dibuja su propio mapa (con terreno en `heightAt`) y define sus 6 misiones en `missions`.
+El motor está en `src/worlds/kit.js` y los juegos de tocar en `src/worlds/juegos.js`. El avance usa `v: 2`; el de la versión anterior del mundo se guarda aparte.
+
+Las piezas comunes (montar, recorridos, moldes de misión) están en `src/worlds/comun.js`.

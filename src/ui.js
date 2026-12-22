@@ -11,7 +11,7 @@ const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 let msgTimer = null;
 export function showMsg(text, ms = 2500) {
   const el = $('msg'); el.textContent = text; el.style.display = 'block';
-  clearTimeout(msgTimer); msgTimer = setTimeout(() => { el.style.display = 'none'; }, ms);
+  clearTimeout(msgTimer); msgTimer = setTimeout(() => { el.style.display = 'none'; }, Math.max(ms, text.length * 70));
 }
 
 // ---------- diálogo con un personaje ----------

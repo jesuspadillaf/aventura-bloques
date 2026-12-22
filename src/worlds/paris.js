@@ -1,7 +1,9 @@
 // París, Francia: Torre Eiffel, Arco del Triunfo, crepas, el Louvre y Notre-Dame.
-import { define, stripes } from './define.js';
+import { stripes } from './define.js';
+import { propio, spot, gather, trip, fiesta } from './comun.js';
+import { recipeGame, findGame, paintGame } from './juegos.js';
 
-export default define({
+const base = {
   id: 'paris', name: 'París', icon: '🗼', country: 'Francia', continent: 'Europa', lat: 48.86, lon: 2.35,
   music: 'musette', musicMsg: '🪗 ¡Vals de París!', sky: 0xa6d4ff, ground: [0x63c46a, 0x58b860], accent: 0x0055a4, plaza: 0xe9e2d0,
   flagPaint: stripes('v', [['#0055a4'], ['#ffffff'], ['#ef4135']]),
@@ -53,4 +55,52 @@ export default define({
     e: [['¿Qué río pasa por París?', 'Which river runs through Paris?', ['El Sena', 'The Seine'], ['El Orinoco', 'The Orinoco'], ['El Nilo', 'The Nile'], '¡El Sena!', 'The Seine!'],
       ['¿En qué continente está Francia?', 'Which continent is France on?', ['Europa', 'Europe'], ['África', 'Africa'], ['Asia', 'Asia'], 'Francia está en Europa occidental.', 'France is in western Europe.']],
   },
+};
+
+// París: el Sena cruza la ciudad; se reparte en bicicleta, se sube a la torre en ascensor y se pinta un vitral.
+const BAGUETTE = (add) => { add(1.6, 0.3, 0.45, 0xd9953b, 0, 1.1, 0); add(0.5, 0.9, 0.5, 0x8a5a2b, 0, 0.45, 0); };
+const PARTY = [0, -2];
+
+export default propio(base, {
+  spawn: { x: 0, z: 30 }, radio: { x: -6, z: 28 }, home: { mom: [-3, 25], dad: [3, 25], sister: [6, 29] }, party: PARTY, trees: 26, flowers: true,
+  // [x, z del monumento, x, z del letrero, giro]
+  at: [[-36, -34, -25, -22], [34, -36, 34, -22], [-34, 30, -34, 43, Math.PI], [34, 30, 25, 45, Math.PI], [0, -38, 16, -26]],
+  terrain(k) {
+    k.water(-60, 4, 60, 13);
+    for (const x of [-30, 0, 30]) { k.paving(x - 3, 3, x + 3, 14, 0xd9d2c0, 0.12); for (const dx of [-3, 3]) for (let z = 4; z <= 13; z += 3) k.box(0.3, 1, 0.3, 0x8a8478, x + dx, 0.6, z); }
+    k.road(-52, -12, 52, -7); k.road(-52, 19, 52, 24); k.road(-3, -12, 3, 24);
+    k.paving(-8, 24, 8, 36, 0xe9e2d0, 0.066);
+    for (const x of [-46, -20, 20, 46]) k.house(x, -2, 7, 6, 5, 0xf0e4c8, 0x5a6b80);
+    for (const x of [-12, 12]) { k.lamp(x, 1); k.lamp(x, 16); }
+  },
+  extra(k) {
+    const b = [k.mesh(2, 0.8, 5, 0xffffff, 0, 0.5, 8.5), k.mesh(1.6, 0.9, 2.4, 0x0055a4, 0, 1.3, 8.5)];
+    k.anim((dt, t) => { const x = Math.sin(t * 0.12) * 50; b.forEach((m) => { m.position.x = x; m.rotation.y = Math.PI / 2; }); });
+    k.board('Bienvenue à Paris', 'Aquí se habla francés', -13, 29, 0);
+  },
+  mount: { home: [6, 29], ry: -0.8, speed: 2, lift: 0.75, bob: 0.04, on: 'Subir a la bicicleta 🚲', off: 'Bajar de la bicicleta 🚲', msg: '🚲 ¡Ring ring! Allez, allez!',
+    model(add) { for (const z of [-0.9, 0.9]) { add(0.14, 1, 0.24, 0x222222, 0, 0.5, z); add(0.14, 0.24, 1, 0x222222, 0, 0.5, z); } add(0.14, 0.14, 1.8, 0xef4135, 0, 0.75, 0); add(0.14, 0.6, 0.14, 0xef4135, 0, 0.95, -0.35); add(0.4, 0.12, 0.5, 0x3d2b1f, 0, 1.3, -0.35); add(0.14, 0.9, 0.14, 0xef4135, 0, 1, 0.8); add(0.9, 0.1, 0.1, 0x222222, 0, 1.45, 0.8); add(0.55, 0.4, 0.5, 0xc9a45a, 0, 1.15, 1.25); add(0.12, 0.12, 0.9, 0xd9953b, 0.1, 1.45, 1.25); } },
+  ride: { mission: 4, at: [-36, -25], exit: [-36, -25], secs: 13, label: 'Subir a la torre 🛗', msg: '🛗 ¡Arriba! Mira todo París',
+    path: [[-36, 0, -24], [-36, 10, -24], [-36, 20, -24], [-36, 20, -24], [-36, 20, -24], [-36, 10, -24], [-36, 0, -24]],
+    cabin(add) { add(2.4, 0.2, 2.4, 0xffc928, 0, -0.1, 0); for (const [x, z] of [[-1.1, -1.1], [1.1, -1.1], [-1.1, 1.1], [1.1, 1.1]]) add(0.12, 1.3, 0.12, 0xffc928, x, 0.6, z); } },
+  missions: [
+    gather({ title: 'Reparto en bicicleta', icon: '🥖', how: 'Entrega el pan en bici', giver: 'mom', what: 'Panes entregados',
+      offer: ['¡Bonjour, {me}! Te damos la bienvenida a París, la capital de Francia.', 'El panadero necesita ayuda. ¡Súbete a la bicicleta y lleva el pan a las 4 casas!'],
+      points: [[-46, 3], [-20, 3], [20, 3], [46, 3]], drop: BAGUETTE, needMount: '🚲 El reparto se hace en bicicleta', quiz: 'x', text: 'Repartiste el pan por París en bicicleta.' }),
+    spot({ title: 'La crepería', icon: '🥞', how: 'Prepara los pedidos de crêpes', giver: 'dad',
+      offer: ['¡{me}! Hay clientes esperando en la crepería.', 'Pon los ingredientes en el orden de cada pedido.'], line: '🥞 Ve a La Crepería', at: [-30.5, 30], label: 'Preparar crêpes 🥞', quiz: 'c',
+      play: (p) => recipeGame(p, { title: '🥞 La crepería', help: 'Toca los ingredientes en el orden del pedido.', items: ['🍓', '🍌', '🍫', '🍯', '🥜', '🍒'], pedido: 'Pedido', win: '¡Voilà! Qué ricas.' }), text: 'Preparaste crêpes como en París.' }),
+    spot({ title: 'Detective en el museo', icon: '🖼️', how: 'Encuentra cosas en el Louvre', giver: 'sister',
+      offer: ['¡{me}! En el museo Louvre hay muchísimas obras.', '¿Me ayudas a encontrar todos los cuadros?'], line: '🖼️ Ve al Museo del Louvre', at: [32.5, 37], label: 'Buscar en el museo 🔍', quiz: 'd',
+      play: (p) => findGame(p, { title: '🖼️ El Louvre', help: 'Toca todos los cuadros escondidos.', target: '🖼️', others: ['🏺', '🗿', '👑', '💎', '🕯️', '📜'], bg: ['#7a2e2e', '#c9a45a'], win: '¡Qué buenos ojos!' }),
+      arrive: ['En el Louvre está la Mona Lisa, que pintó Leonardo da Vinci.'], text: 'Fuiste detective en el Louvre.' }),
+    trip({ title: 'Arriba de la torre', icon: '🗼', how: 'Sube en ascensor a la torre', giver: 'mom', at: [-36, -25],
+      offer: ['¡{me}! ¿Ves la torre altísima de hierro?', 'Cruza un puente y sube en el ascensor de la Torre Eiffel.'], line: '🗼 Cruza el Sena y sube a la Torre Eiffel',
+      arrive: ['¡Qué vista! La torre mide unos 330 metros.'], quiz: 'a', text: 'Subiste a la Torre Eiffel.' }),
+    spot({ title: 'El vitral', icon: '⛪', how: 'Colorea la ventana de Notre-Dame', giver: 'dad',
+      offer: ['¡{me}! Notre-Dame tiene ventanas de cristales de colores llamadas vitrales.', 'A una le falta la mitad. ¡Píntala igual que la otra!'], line: '⛪ Ve a Notre-Dame', at: [0, -43], label: 'Pintar el vitral 🎨', quiz: 'b',
+      play: (p) => paintGame(p, { title: '⛪ El vitral', help: 'Elige un color y copia la mitad izquierda, como en un espejo.', colors: ['#d7263d', '#1b4fd1', '#ffc928'], win: '¡El vitral brilla otra vez!' }),
+      text: 'Restauraste un vitral de Notre-Dame.' }),
+    fiesta({ title: 'Noche en París', icon: '🎆', how: 'Celebra junto al río', giver: 'sister', offer: ['¡{me}! Lo lograste todo. ¡Fiesta junto al Sena!'], line: '🎉 Ve a la fiesta junto al río', party: '¡Que suene el acordeón!', text: 'Celebraste en París con la familia y {dog}.' }, PARTY),
+  ],
 });

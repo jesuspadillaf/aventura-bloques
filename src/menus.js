@@ -266,16 +266,20 @@ function catalog(p) {
 /** Paga calculando: en nivel B hay 20 % de descuento; en nivel A se compara o se resta con bloques. */
 function payChallenge(p, item) {
   const disc = p.level === 'B';
-  const cost = disc ? item.price * 0.8 : item.price;
+  // 20 % solo si da un número entero; si no, rebaja de monedas enteras
+  const exact = item.price % 5 === 0, off = disc ? Math.max(1, Math.round(item.price * 0.2)) : 0;
+  const cost = item.price - off;
   const left = p.coins - cost;
   let ch;
   if (disc) {
     ch = {
-      type: 'choice', prompt: T('Hoy hay 20 % de descuento. ¿Cuántas monedas pagas?', "It's 20% off today. How many coins do you pay?"),
-      visual: eq(`${item.icon || '🛍️'} 🪙${item.price} · −20%`), read: T(`${item.price} monedas con veinte por ciento de descuento`, `${item.price} coins with twenty percent off`),
-      options: numOptions(cost, [item.price * 0.2, 2, 4, 1], 1), answer: cost,
-      help: { html: eq(`20% de ${item.price} = ${item.price * 0.2}`), text: T(`El 20 % de ${item.price} es ${item.price * 0.2}. Réstalo del precio.`, `20% of ${item.price} is ${item.price * 0.2}. Take it away from the price.`) },
-      explain: T(`${item.price} − ${item.price * 0.2} = ${cost}.`, `${item.price} − ${item.price * 0.2} = ${cost}.`),
+      type: 'choice', prompt: exact ? T('Hoy hay 20 % de descuento. ¿Cuántas monedas pagas?', "It's 20% off today. How many coins do you pay?")
+        : T(`Hoy rebajan ${off} 🪙. ¿Cuántas monedas pagas?`, `Today it is ${off} coins off. How many coins do you pay?`),
+      visual: eq(`${item.icon || '🛍️'} 🪙${item.price} · −${exact ? '20%' : off}`), read: exact ? T(`${item.price} monedas con veinte por ciento de descuento`, `${item.price} coins with twenty percent off`) : T(`${item.price} monedas menos ${off}`, `${item.price} coins minus ${off}`),
+      options: numOptions(cost, [off, 2, 4, 1], 1), answer: cost,
+      help: exact ? { html: eq(`20% de ${item.price} = ${off}`), text: T(`El 20 % de ${item.price} es ${off}. Réstalo del precio.`, `20% of ${item.price} is ${off}. Take it away from the price.`) }
+        : { html: eq(`${item.price} − ${off} = ?`), text: T(`Quita ${off} al precio.`, `Take ${off} away from the price.`) },
+      explain: T(`${item.price} − ${off} = ${cost}.`, `${item.price} − ${off} = ${cost}.`),
     };
   } else if (left <= 20) {
     ch = {

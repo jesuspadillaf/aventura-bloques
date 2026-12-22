@@ -36,6 +36,7 @@ export function load() {
           const id = p.id || ('p' + (i + 1));
           const q = Object.assign(newProfile(id, p.level === 'B' ? 'B' : 'A', ''), p);
           q.id = id;
+          q.coins = Math.ceil(Number(q.coins) || 0); // monederos que quedaron con decimales
           // migra los nombres de la versión 2 (estaban en settings.names.p1 / p2)
           q.name = String(p.name || oldNames[id] || ('Jugador ' + (i + 1)));
           q.mis = Object.assign({ done: {}, started: {}, prog: {} }, p.mis || {});

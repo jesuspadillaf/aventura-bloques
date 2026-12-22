@@ -117,14 +117,19 @@ export function createMissions(env) {
     refresh();
     const label = n === 2 ? ING[i][3] : n === 3 ? 'la palanca' : SHOPS[i][3];
     showMsg(n === 2 ? `🫓 ¡Tienes ${label}!` : n === 3 ? '⚡ ¡Palanca accionada!' : `🛍️ ¡Compraste en ${label}!`, 2800);
-    if (pr.got.length === 3) {
-      if (n === 2) await complete(2, 14, 'Reuniste hojas, masa y guiso para las hallacas.');
-      if (n === 3) { world.gate.open = true; sfx.fanfare(); await sleep(900); await complete(3, 15, 'Abriste las compuertas de la represa de Macagua: ¡hay energía para todos!'); }
-      if (n === 5) await complete(5, 15, 'Completaste la lista de compras en el Mall Orinoquia.');
-    }
+    if (pr.got.length === 3) await finishCollect(n);
   }
+  let collectOn = false;
+  async function finishCollect(n) {
+    if (collectOn) return; collectOn = true;
+    if (n === 2) await complete(2, 14, 'Reuniste hojas, masa y guiso para las hallacas.');
+    if (n === 3) { world.gate.open = true; sfx.fanfare(); await sleep(900); await complete(3, 15, 'Abriste las compuertas de la represa de Macagua: ¡hay energía para todos!'); }
+    if (n === 5) await complete(5, 15, 'Completaste la lista de compras en el Mall Orinoquia.');
+    collectOn = false;
+  }
+  let photoOn = false;
   async function photo() {
-    const pr = mis().prog.m4; if (pr.running) return; pr.running = true;
+    if (photoOn) return; photoOn = true; const pr = mis().prog.m4;
     await env.lock(async () => {
       const m = world.spots.mirador;
       await env.say('sister', ['¡Mira el río! Quédate quieto y espera a las toninas. ¡Van a saltar!']);
@@ -141,7 +146,7 @@ export function createMissions(env) {
       await env.photoScreen(img);
       await playSkill(P(), null);
     });
-    pr.running = false;
+    photoOn = false;
     await complete(4, 15, 'Fotografiaste a las toninas saltando en el río Orinoco.');
   }
 
@@ -195,8 +200,9 @@ export function createMissions(env) {
       s.m.material = s.m.material.clone(); s.m.material.color.setHex(Math.random() < 0.6 ? col : 0xffffff); s.m.visible = true; }
     sfx.pop(); setTimeout(() => sfx.ding(), 120);
   }
+  let finaleOn = false; // solo en memoria: si se cierra el juego, la fiesta vuelve a empezar
   async function finale() {
-    const pr = mis().prog.m6; if (pr.running) return; pr.running = true;
+    if (finaleOn) return; finaleOn = true; const pr = mis().prog.m6;
     await env.lock(async () => {
       setBeams([]); const me = env.playerName();
       await env.say('mom', [`¡Llegaste, ${me}! Que empiece el joropo.`]);
@@ -219,7 +225,7 @@ export function createMissions(env) {
       pr.photo = true; save(); giveSticker(P(), 'foto_fam_gy');
       await env.photoScreen(img);
     });
-    pr.running = false;
+    finaleOn = false;
     await complete(6, 25, '¡Qué fiesta! Joropo, banderas y toda la familia reunida en Puerto Ordaz.');
   }
 
@@ -249,6 +255,8 @@ export function createMissions(env) {
     if (fw.on) { fw.t += dt; if (fw.t > fw.next) { fw.next = fw.t + 0.55 + Math.random() * 0.5; burst(PARTY[0] + (Math.random() - 0.5) * 24, 14 + Math.random() * 7, PARTY[1] - 14 + (Math.random() - 0.5) * 6); } }
     if (fw.dance) ['mom', 'dad', 'sister', 'guarda'].forEach((k, i) => { const n = npcOf(k); if (n) n.baseY = Math.abs(Math.sin(tt * 6 + i)) * 0.3; });
     if (env.isBusy()) return;
+    const c = cur();
+    if ([2, 3, 5].includes(c) && started(c) && ((mis().prog['m' + c] || {}).got || []).length >= 3) { finishCollect(c); return; }
     if (cur() === 6 && started(6) && Math.hypot(player.pos.x - PARTY[0], player.pos.z - PARTY[1]) < 5) finale();
   }
 

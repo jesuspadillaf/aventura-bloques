@@ -198,7 +198,7 @@ export function createMissions(env) {
       });
       bells.filter((b) => !pr.bells.includes(b.i)).forEach((b) => pts.push([b.x, b.z]));
     } else if (n === 6) {
-      if (!pr.photo) pts.push([36, 12]);
+      pts.push([36, 12]);
     }
     setLine(stepLine(n)); setBeams(pts);
   }
@@ -254,8 +254,9 @@ export function createMissions(env) {
 
   // ---------- el gran final ----------
   function startFinaleSetup() { refresh(); }
+  let finaleOn = false; // solo en memoria: si se cierra el juego, la fiesta vuelve a empezar
   async function finale() {
-    const pr = mis().prog.m6; if (pr.running) return; pr.running = true;
+    if (finaleOn) return; finaleOn = true; const pr = mis().prog.m6;
     await env.lock(async () => {
       setBeams([]); const me = env.playerName();
       await env.say('mom', [`¡Llegaste, ${me}! Ahora sí, ¡que empiece la Fiesta!`]);
@@ -279,7 +280,7 @@ export function createMissions(env) {
       pr.photo = true; save(); giveSticker(P(), 'foto');
       await env.photoScreen(img);
     });
-    pr.running = false;
+    finaleOn = false;
     await complete(6, 25, '¡Qué fiesta! Toda la familia junta, con fuegos artificiales y foto. ¡Eres una gran exploradora!');
   }
 
@@ -305,8 +306,13 @@ export function createMissions(env) {
     if (B) { const sum = eggs.filter((x) => x.found).reduce((s, x) => s + x.eighths, 0); showMsg(`🥚 Trae ${e.fr}. Llevas ${sum}/8${sum === 8 ? ' = 1 entero ✅' : ''}`, 3800); }
     else showMsg(`🥚 Trae la letra ${e.letter}. Llevas: ${eggs.filter((x) => x.found).map((x) => x.letter).join(' ')}`, 3800);
     setLine(stepLine(2)); setBeams([]);
-    if (got < EGG_SPOTS.length) return;
-    // todos encontrados: reto final con lo que reunieron
+    if (got >= EGG_SPOTS.length) await finishEggs();
+  }
+  // todos encontrados: reto final con lo que reunieron (también al volver a entrar)
+  let eggsOn = false;
+  async function finishEggs() {
+    if (eggsOn) return; eggsOn = true;
+    const pr = mis().prog.m2, B = P().level === 'B';
     await env.lock(async () => {
       if (B) {
         await env.say('mom', ['¡Reuniste ½ + ¼ + ⅛ + ⅛ = 1 entero! Ahora, un reto de fracciones para decorar.']);
@@ -322,6 +328,7 @@ export function createMissions(env) {
       }
     });
     await complete(2, 12, 'Reuniste todos los cascarones para decorar la Fiesta.');
+    eggsOn = false;
   }
 
   async function readNote(i) {
@@ -380,7 +387,8 @@ export function createMissions(env) {
         const bx = world.boat.position.x; leaveBoat(bx + 0.5, 27.5); world.boat.position.x = Math.min(bx, 41);
         complete(3, 12, '¡Navegaste hasta la plaza pasando por todos los aros!');
       }
-    } else if (n === 6 && !pr.photo && !pr.running && Math.hypot(px - 36, pz - 12) < 3.5) finale();
+    } else if (n === 2 && (pr.found || []).length >= EGG_SPOTS.length) finishEggs();
+    else if (n === 6 && Math.hypot(px - 36, pz - 12) < 3.5) finale();
   }
 
   /** Habla con alguien. Devuelve una promesa si hay algo de misión que decir, o null. */

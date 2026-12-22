@@ -1,7 +1,9 @@
 // India: Taj Mahal, Fuerte Rojo, tambores tabla, santuario de elefantes y la fiesta Holi.
-import { define, stripes } from './define.js';
+import { stripes } from './define.js';
+import { propio, spot, gather, fiesta } from './comun.js';
+import { rhythmGame, paintGame, catchGame, brushGame } from './juegos.js';
 
-export default define({
+const base = {
   id: 'india', name: 'India', icon: '🐘', country: 'India', continent: 'Asia', lat: 27.2, lon: 78.0,
   music: 'raga', musicMsg: '🪘 ¡Música de la India!', sky: 0xb4deff, ground: [0x66c85a, 0x5cbc52], accent: 0xff9933, plaza: 0xf3d9b0,
   flagPaint: (g, w, h) => { stripes('h', [['#ff9933'], ['#ffffff'], ['#138808']])(g, w, h); g.strokeStyle = '#000080'; g.lineWidth = 4; g.beginPath(); g.arc(w / 2, h / 2, 28, 0, 7); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; g.moveTo(w / 2, h / 2); g.lineTo(w / 2 + Math.cos(a) * 28, h / 2 + Math.sin(a) * 28); } g.stroke(); },
@@ -58,4 +60,38 @@ export default define({
     e: [['¿Qué se lanza en la fiesta Holi?', 'What do people throw at Holi?', ['Polvos de colores', 'Colored powders'], ['Zapatos', 'Shoes'], ['Piedras', 'Rocks'], '¡Colores!', 'Colors!'],
       ['¿En qué continente está la India?', 'Which continent is India on?', ['Asia', 'Asia'], ['África', 'Africa'], ['Europa', 'Europe'], 'En el sur de Asia.', 'In South Asia.']],
   },
+};
+
+// India: paseo en elefante, ritmo de tabla, baño al elefante, lluvia de colores y rangoli en el Taj Mahal.
+const GARLAND = (add) => { add(0.15, 1.2, 0.15, 0x8a5a2b, 0, 0.6, 0); for (const [x, y] of [[-0.45, 1.6], [0.45, 1.6], [-0.3, 1.1], [0.3, 1.1], [0, 0.9]]) add(0.35, 0.35, 0.35, 0xff9f1c, x, y, 0); };
+const PARTY = [0, 30];
+
+export default propio(base, {
+  spawn: { x: 0, z: 14 }, radio: { x: -7, z: 13 }, home: { mom: [-3, 10], dad: [3, 10], sister: [-6, 13] }, party: PARTY, trees: 30, flowers: true,
+  at: [[0, -38, 16, -26], [-36, -30, -34, -16], [-36, 22, -30, 37, Math.PI / 2], [30, 24, 20, 40, -Math.PI / 2], [34, -22, 24, -10]],
+  terrain(k) {
+    k.road(-30, -4, 34, 2, 0xc9895a); k.road(-3, -24, 3, 24, 0xc9895a);
+    for (const [x, z] of [[-16, 12], [14, -16]]) { k.water(x - 6, z - 5, x + 6, z + 5); for (let i = 0; i < 7; i++) { const px = x - 4 + (i % 4) * 2.6, pz = z - 3 + (i % 3) * 2.8; k.box(1.1, 0.08, 1.1, 0x2e9d5b, px, 0.12, pz); k.box(0.45, 0.35, 0.45, 0xff6fae, px, 0.32, pz); } }
+  },
+  extra(k) { k.board('Namaste', 'Bienvenidos a la India', 11, 8, 0); },
+  mount: { home: [9, 14], ry: -1.2, speed: 1.35, lift: 2.9, bob: 0.1, r: 4, on: 'Subir al elefante 🐘', off: 'Bajar del elefante 🐘', msg: '🐘 ¡Qué alto! Despacio y con calma',
+    model(add) { add(2.1, 1.7, 2.6, 0x9aa3ad, 0, 2, 0); for (const [x, z] of [[-0.65, 0.9], [0.65, 0.9], [-0.65, -0.9], [0.65, -0.9]]) add(0.6, 1.2, 0.6, 0x8a939d, x, 0.6, z); add(2.15, 0.2, 1.3, 0xd6246e, 0, 2.95, 0); add(2.2, 0.4, 0.1, 0xffc928, 0, 2.7, -0.1); add(1.3, 1.3, 1, 0x9aa3ad, 0, 2.6, 1.7); for (const s of [-1, 1]) { add(0.16, 1.2, 0.9, 0x8a939d, s * 0.82, 2.65, 1.5); add(0.13, 0.13, 0.7, 0xf6efe0, s * 0.42, 2, 2.5); add(0.14, 0.14, 0.05, 0x111111, s * 0.4, 2.85, 2.22); } add(0.4, 1.3, 0.4, 0x9aa3ad, 0, 1.6, 2.35); } },
+  missions: [
+    gather({ title: 'Paseo en elefante', icon: '🌼', how: 'Recoge guirnaldas en elefante', giver: 'mom', what: 'Guirnaldas', radius: 3.4,
+      offer: ['¡Namaste, {me}! Te damos la bienvenida a la India.', 'Súbete al elefante y junta 4 guirnaldas de flores para la fiesta.'],
+      points: [[24, -1], [-24, -1], [0, -20], [0, 22]], drop: GARLAND, needMount: '🐘 Las guirnaldas se recogen montada en el elefante', quiz: 'x', text: 'Paseaste en elefante por la India.' }),
+    spot({ title: 'La escuela de tabla', icon: '🪘', how: 'Repite el ritmo de la tabla', giver: 'sister',
+      offer: ['¡{me}! La tabla son dos tambores que se tocan con los dedos.', 'Mira y repite el ritmo.'], line: '🪘 Ve a la Escuela de Tabla', at: [-33, 22], label: 'Tocar la tabla 🪘', quiz: 'c',
+      play: (p) => rhythmGame(p, { title: '🪘 La tabla', help: 'Mira qué tambores brillan y tócalos en el mismo orden.', pads: ['🪘', '🥁', '🔔', '🪈'], win: '¡Qué buen ritmo!' }), text: 'Aprendiste un ritmo de tabla.' }),
+    spot({ title: 'El baño del elefante', icon: '🚿', how: 'Lava al elefante bebé', giver: 'dad',
+      offer: ['¡{me}! El elefante bebé jugó en el barro.', 'Ve al santuario y lávalo con cariño.'], line: '🐘 Ve al Santuario de Elefantes', at: [26, 29], label: 'Bañar al elefante 🚿', quiz: 'd',
+      play: (p) => brushGame(p, '🐘', 'al elefante', { title: '🚿 A bañarse', help: 'Frota con tu dedo para quitar todo el barro.', colors: ['#7a5230', '#8a5f3a'], back: '#8fd2f5', win: '¡Quedó limpiecito!' }), text: 'Bañaste al elefante bebé.' }),
+    spot({ title: 'Lluvia de colores', icon: '🎨', how: 'Atrapa los colores de Holi', giver: 'mom',
+      offer: ['¡{me}! En la fiesta Holi todo el mundo juega con polvos de colores.', 'Atrápalos con tu cubeta.'], line: '🎨 Ve a la Fiesta Holi', at: [34, -18], label: 'Jugar Holi 🎨', quiz: 'b',
+      play: (p) => catchGame(p, { title: '🎨 Holi', help: 'Mueve la cubeta con tu dedo y atrapa los colores.', falls: ['🔴', '🟡', '🔵', '🟢', '🟣', '🟠'], basket: '🪣', bg: ['#ffe3ee', '#d9925a'], win: '¡Feliz Holi!' }), text: 'Celebraste la fiesta de los colores.' }),
+    spot({ title: 'El rangoli', icon: '🌸', how: 'Dibuja un rangoli en el Taj Mahal', giver: 'dad',
+      offer: ['¡{me}! El rangoli es un dibujo de colores que se hace en el suelo para dar la bienvenida.', 'Vamos a hacer uno junto al Taj Mahal.'], line: '🌸 Ve al Taj Mahal', at: [0, -32], label: 'Hacer un rangoli 🌸', quiz: 'a',
+      play: (p) => paintGame(p, { title: '🌸 El rangoli', help: 'Elige un color y copia la mitad izquierda, como en un espejo.', colors: ['#ff2e8a', '#ff9f1c', '#2ecc71'], win: '¡Un rangoli precioso!' }), text: 'Creaste un rangoli junto al Taj Mahal.' }),
+    fiesta({ title: 'La gran fiesta', icon: '🎆', how: 'Celebra con colores', giver: 'sister', offer: ['¡{me}! Lo lograste todo. ¡Hagamos una fiesta!'], line: '🎉 Ve a la fiesta', party: '¡A llenarnos de colores!', text: 'Celebraste en la India con la familia y {dog}.' }, PARTY),
+  ],
 });

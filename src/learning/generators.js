@@ -370,7 +370,7 @@ function problemas(g) {
   return {
     type: 'choice', prompt: T(es, en), visual: '<div class="bigletter">🧩</div>', read: null,
     options: numOptions(ans, [1, 2, 3, 5, 10], 0), answer: ans,
-    help: { text: T('Resuélvelo en dos pasos. Escribe cada paso.', 'Solve it in two steps. Write each step.') },
+    help: { text: T('Resuélvelo en dos pasos: piensa el primero y después el segundo.', 'Solve it in two steps: think about the first one, then the second.') },
     explain: T(`${s1.es} ${s2.es}`, `${s1.en} ${s2.en}`),
   };
 }

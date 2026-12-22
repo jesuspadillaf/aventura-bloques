@@ -34,8 +34,9 @@ export class Player {
 
     this.speed01 += (mag - this.speed01) * Math.min(1, dt * 12);
     const px0 = this.pos.x, pz0 = this.pos.z;
-    this.pos.x += dx * GAME.walkSpeed * dt;
-    this.pos.z += dz * GAME.walkSpeed * dt;
+    const speed = GAME.walkSpeed * (this.speedMul || 1);   // en montura se va más rápido
+    this.pos.x += dx * speed * dt;
+    this.pos.z += dz * speed * dt;
 
     if (mag > 0.1) {
       const target = Math.atan2(dx, dz);
@@ -46,7 +47,7 @@ export class Player {
     // Salto, gravedad y suelo (los puentes suben y bajan)
     let gy = this.world.heightAt(this.pos.x, this.pos.z);
     if (gy - this.pos.y > 0.7) { this.pos.x = px0; this.pos.z = pz0; gy = this.world.heightAt(px0, pz0); } // un escalón muy alto: hay que saltar
-    if (input.jumpPressed && this.onGround) { this.vy = GAME.jumpSpeed; this.onGround = false; sfx.jump(); }
+    if (input.jumpPressed && this.onGround) { this.vy = GAME.jumpSpeed * (this.jumpMul || 1); this.onGround = false; sfx.jump(); }
     if (this.onGround && this.vy <= 0 && this.pos.y - gy < 0.45) {
       this.pos.y = gy;                                   // pegada al suelo, también en cuestas
     } else {
@@ -66,7 +67,8 @@ export class Player {
     this.pos.z = Math.max(-L, Math.min(L, this.pos.z));
 
     this.model.position.copy(this.pos);
+    this.model.position.y += this.lift || 0;
     this.model.rotation.y = this.facing;
-    this.anim(dt, this.speed01, !this.onGround);
+    this.anim(dt, this.speed01, !this.onGround, this.pose);
   }
 }

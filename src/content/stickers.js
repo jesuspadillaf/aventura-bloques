@@ -128,8 +128,8 @@ export const STICKERS = [
 // Álbumes de los mundos "de ficha" (se generan solos a partir de cada ficha)
 for (const [w, s] of Object.entries(SPECS)) {
   ALBUMS.splice(ALBUMS.length - 1, 0, { id: w, icon: s.icon, name: s.name });
-  s.missions.forEach((m, i) => STICKERS.push({ w, id: `${w}_m${i + 1}`, icon: i === 3 ? m.icon : s.places[[0, 1, 2, 2, 3, 4][i]].icon, name: m.title, how: m.line.replace(/^\S+\s/, '') }));
+  s.missions.forEach((m, i) => STICKERS.push({ w, id: `${w}_m${i + 1}`, icon: s.own ? m.icon : i === 3 ? m.icon : s.places[[0, 1, 2, 2, 3, 4][i]].icon, name: m.title, how: s.own ? m.how : m.line.replace(/^\S+\s/, '') }));
   s.zones.forEach((z) => STICKERS.push({ w, id: 'z_' + z.id, icon: z.icon, name: z.name, how: 'Visita ' + z.name }));
-  STICKERS.push({ w, id: w + '_juego', icon: s.missions[2].game.icon, name: s.missions[2].title, how: 'Juega el minijuego' });
+  if (!s.own) STICKERS.push({ w, id: w + '_juego', icon: s.missions[2].game.icon, name: s.missions[2].title, how: 'Juega el minijuego' });
   STICKERS.push({ w, id: w + '_foto', icon: '📸', name: 'Foto de familia', how: 'Saca la foto de la fiesta' });
 }

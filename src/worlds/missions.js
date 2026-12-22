@@ -10,6 +10,7 @@ import { tell, openSheet } from '../modal.js';
 import { confetti } from '../learning/challenges.js';
 import { playSkill, addCoins, addStar, giveSticker } from '../play.js';
 import { GAME } from '../config.js';
+import { createKitMissions } from './kit.js';
 
 const GIVER = { 1: 'mom', 2: 'dad', 3: 'sister', 4: 'mom', 5: 'dad', 6: 'sister' };
 const HOME = { mom: [-3.4, 9.2], dad: [3.4, 9.4], sister: [0.6, 15.6] };
@@ -18,6 +19,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 
 export function createSpecMissions(env, spec) {
+  if (spec.own) return createKitMissions(env, spec);
   const { scene, world, player, dog, npcs, cam } = env;
   const P = () => env.profile();
   const N = () => env.names();
@@ -76,7 +78,7 @@ export function createSpecMissions(env, spec) {
       s.el.style.zIndex = 90;
       const sayIt = () => { stopSpeech(); L.forEach((l) => speak(q[l], l)); };
       s.body.innerHTML = `<div style="text-align:center"><p style="font-size:${P().level === 'B' ? 23 : 27}px;margin:4px 0 12px;line-height:1.3">${L.map((l) => esc(q[l])).join('<br><small style="color:#567">')}${L.length > 1 ? '</small>' : ''}</p>
-        <div class="sgrid">${order.map((i) => `<button class="mbtn ${['g', 'b', 'y'][i]}" data-o="${i}" style="min-height:74px;flex-direction:column;font-size:21px">${L.map((l, n) => (n ? `<small>${esc(o[i][l])}</small>` : esc(o[i][l]))).join('')}</button>`).join('')}</div>
+        <div class="sgrid">${order.map((i, pos) => `<button class="mbtn ${['g', 'b', 'y'][pos]}" data-o="${i}" style="min-height:74px;flex-direction:column;font-size:21px">${L.map((l, n) => (n ? `<small>${esc(o[i][l])}</small>` : esc(o[i][l]))).join('')}</button>`).join('')}</div>
         <div id="fb" style="font-size:21px;margin:12px 0 4px;min-height:30px"></div>
         <div class="row"><button class="mbtn b" id="spk">🔊 Escuchar</button></div></div>`;
       s.body.querySelector('#spk').onclick = () => { sfx.pop(); sayIt(); };
@@ -190,11 +192,12 @@ export function createSpecMissions(env, spec) {
   const pick = (i) => guard(async () => {
     const pr = prog(4); pr.got = pr.got || []; if (pr.got.includes(i)) return;
     pr.got.push(i); save(); sfx.ding(); confetti(); showMsg(`${C.icon} ¡${pr.got.length} de ${things.length}!`, 2400); refresh();
-    if (pr.got.length >= things.length) {
-      await env.lock(async () => { await env.say(GIVER[4], C.arrive.map(sub)); await quiz('x'); await playSkill(P(), null); });
-      await complete(4);
-    }
+    if (pr.got.length >= things.length) await finishThings();
   });
+  async function finishThings() {
+    await env.lock(async () => { await env.say(GIVER[4], C.arrive.map(sub)); await quiz('x'); await playSkill(P(), null); });
+    await complete(4);
+  }
   const lastPlace = () => guard(async () => {
     const m = M[5]; sfx.pop();
     if (!(cur() === 6 && started(6)) || prog(6).seen) { showMsg(sub(m.info), 4200); return; }
@@ -281,6 +284,7 @@ export function createSpecMissions(env, spec) {
       ['mom', 'dad', 'sister'].forEach((k, i) => { npcOf(k).baseY = Math.abs(Math.sin(tt * 6 + i)) * 0.3; });
     }
     if (env.isBusy() || working) return;
+    if (cur() === 4 && started(4) && (prog(4).got || []).length >= things.length) { guard(finishThings); return; }
     if (cur() === 6 && started(6) && prog(6).seen && Math.hypot(player.pos.x - SP.party.x, player.pos.z - SP.party.z) < 4) finale();
   }
 

@@ -1,9 +1,11 @@
 // Caracas, Venezuela: el Ávila, el Panteón, arepas, la Ciudad Universitaria y la Plaza Altamira.
 import { define, stripes, star } from './define.js';
+import { propio, spot, gather, climb, fiesta, hill, hillBoxes } from './comun.js';
+import { recipeGame, paintGame, jigsawGame } from './juegos.js';
 
 const flag = (g, w, h) => { stripes('h', [['#ffcc00'], ['#00247d'], ['#cf142b']])(g, w, h); for (let i = 0; i < 8; i++) { const a = Math.PI * (1.12 + i * 0.109); star(g, w / 2 + Math.cos(a) * 62, h * 0.66 + Math.sin(a) * 62, 9, '#fff'); } };
 
-export default define({
+const base = {
   id: 'caracas', name: 'Caracas', icon: '🦜', country: 'Venezuela', continent: 'América del Sur', lat: 10.5, lon: -66.9,
   music: 'joropo', musicMsg: '🪗 ¡Joropo venezolano!', sky: 0x7fd0ff, ground: [0x3fd45f, 0x35c653], accent: 0xffcc00, flagPaint: flag,
   welcome: 'BIENVENIDOS A CARACAS', welcomeSub: 'Venezuela · la ciudad del Ávila',
@@ -58,4 +60,48 @@ export default define({
     e: [['¿De qué país es la capital Caracas?', 'Caracas is the capital of which country?', ['Venezuela', 'Venezuela'], ['España', 'Spain'], ['China', 'China'], 'Caracas es la capital de Venezuela, en América del Sur.', 'Caracas is the capital of Venezuela, in South America.'],
       ['¿En qué continente está Venezuela?', 'Which continent is Venezuela on?', ['América del Sur', 'South America'], ['Europa', 'Europe'], ['África', 'Africa'], 'Venezuela está en el norte de América del Sur.', 'Venezuela is in the north of South America.']],
   },
+};
+
+// Caracas: el Ávila se sube a pie y se baja en teleférico; las guacamayas te siguen; arepas, nubes de Calder y mosaico.
+const MANGO = (add) => { add(0.55, 0.7, 0.5, 0xffa51f, 0, 0.5, 0); add(0.3, 0.2, 0.3, 0xff6a2a, 0, 0.9, 0); add(0.4, 0.1, 0.2, 0x2e9d5b, 0.25, 1.05, 0); };
+const PARTY = [0, 30];
+const mosaico = (g, s) => { g.fillStyle = '#7fd0ff'; g.fillRect(0, 0, s, s); g.fillStyle = '#2f7d46'; g.beginPath(); g.moveTo(0, s * 0.75); g.lineTo(s * 0.3, s * 0.35); g.lineTo(s * 0.55, s * 0.6); g.lineTo(s * 0.75, s * 0.3); g.lineTo(s, s * 0.75); g.fill(); g.fillStyle = '#ffcc00'; g.fillRect(0, s * 0.75, s, s * 0.09); g.fillStyle = '#00247d'; g.fillRect(0, s * 0.84, s, s * 0.08); g.fillStyle = '#cf142b'; g.fillRect(0, s * 0.92, s, s * 0.08); g.font = `${s * 0.18}px serif`; g.textAlign = 'center'; g.fillText('🦜', s * 0.2, s * 0.25); g.fillText('☀️', s * 0.82, s * 0.18); g.fillText('🌴', s * 0.82, s * 0.72); g.fillText('🚡', s * 0.5, s * 0.45); g.fillText('🫓', s * 0.2, s * 0.72); };
+
+export default propio(base, {
+  spawn: { x: 0, z: 12 }, radio: { x: -7, z: 11 }, home: { mom: [-3, 7], dad: [3, 7], sister: [6, 11] }, party: PARTY, trees: 30, flowers: true,
+  tree: (k, x, z, n) => { if (!k.heightAt(x, z) && (Math.abs(x) > 24 || z > -14)) base.tree(k, x, z, n); },
+  at: [[-38, -26, -28, -8], [0, -38, 12, -14, 0, true], [-34, 22, -28, 38, Math.PI / 2], [36, -24, 27, -8], [32, 24, 20, 40, -Math.PI / 2]],
+  heightAt: hill(0, -38, 20, 7),
+  terrain(k) {
+    hillBoxes(k, 0, -38, 20, 7, 0x2f8a4e, 0x276b3d);
+    k.road(-52, -3, 52, 3); k.road(-3, -18, 3, 40);
+  },
+  extra(k) {
+    k.mountain(-34, -92, 56, 30, 0x2f7d46); k.mountain(8, -100, 70, 40, 0x276b3d); k.mountain(48, -90, 50, 28, 0x2f7d46);
+    k.box(0.4, 9, 0.4, 0x8a93a3, -3, 11.5, -40); k.box(0.4, 7, 0.4, 0x8a93a3, 17, 3.5, -16);
+    k.board('Bienvenidos a Caracas', 'Venezuela', -13, 13, 0);
+  },
+  ride: { mission: 0, at: [2.5, -39], exit: [16, -13], secs: 10, label: 'Bajar en teleférico 🚡', msg: '🚡 ¡Mira Caracas desde arriba!',
+    path: [[0, 7, -38], [6, 10, -32], [11, 8, -24], [16, 0, -13]],
+    cabin(add) { add(2.2, 0.2, 2, 0xcf142b, 0, -0.1, 0); add(2.2, 0.2, 2, 0xcf142b, 0, 2.6, 0); for (const [x, z] of [[-1, -0.9], [1, -0.9], [-1, 0.9], [1, 0.9]]) add(0.12, 2.6, 0.12, 0xffcc00, x, 1.3, z); add(0.1, 1.6, 0.1, 0x555555, 0, 3.4, 0); } },
+  follow: { mission: 3, y: 4.5, homes: [[-12, 24], [14, 34], [22, 8], [-20, -8]],
+    model(add) { add(0.45, 0.45, 0.8, 0x1e88e5, 0, 0, 0); add(0.46, 0.25, 0.5, 0xffc928, 0, -0.18, 0.1); add(0.35, 0.35, 0.35, 0x1e88e5, 0, 0.3, 0.45); add(0.14, 0.16, 0.22, 0x222222, 0, 0.24, 0.72); add(1.6, 0.08, 0.4, 0x1565c0, 0, 0.12, 0); add(0.2, 0.12, 1, 0xffc928, 0, -0.05, -0.85); } },
+  missions: [
+    climb({ title: 'La cima del Ávila', icon: '⛰️', how: 'Sube la montaña a pie', giver: 'mom', at: [0, -38], height: 7,
+      offer: ['¡Hola, {me}! Te damos la bienvenida a Caracas.', 'La montaña verde se llama el Ávila. ¡Sube hasta la cima! Arriba puedes bajar en teleférico.'], line: '⛰️ Sube el Ávila hasta la cima',
+      arrive: ['¡Qué vista! Al otro lado está el mar Caribe.'], quiz: 'b', text: 'Subiste el Ávila.' }),
+    spot({ title: 'La arepera', icon: '🫓', how: 'Rellena las arepas', giver: 'sister',
+      offer: ['¡{me}! La arepera está llena de gente.', 'Rellena cada arepa en el orden del pedido.'], line: '🫓 Ve a La Arepera', at: [-29.5, 22], label: 'Rellenar arepas 🫓', quiz: 'c',
+      play: (p) => recipeGame(p, { title: '🫓 La arepera', help: 'Toca los rellenos en el orden del pedido.', items: ['🧀', '🥑', '🍗', '🥚', '🫘', '🍌'], pedido: 'Arepa', win: '¡Buen provecho!' }), text: 'Preparaste arepas venezolanas.' }),
+    gather({ title: 'Las guacamayas', icon: '🥭', how: 'Junta mangos para las guacamayas', giver: 'dad', what: 'Mangos',
+      offer: ['¡{me}! Las guacamayas de Caracas tienen hambre.', 'Junta 4 mangos y verás cómo te siguen.'],
+      points: [[-18, 10], [18, 14], [44, 4], [-44, 4]], drop: MANGO, quiz: 'x', text: 'Las guacamayas te acompañaron por Caracas.' }),
+    spot({ title: 'Las nubes de colores', icon: '☁️', how: 'Pinta las nubes de Calder', giver: 'mom',
+      offer: ['¡{me}! En la Universidad Central hay unas «nubes» que hizo el artista Calder.', 'Pinta tu propio diseño siguiendo el modelo.'], line: '🎓 Ve a la Ciudad Universitaria', at: [33.5, -24], label: 'Pintar las nubes ☁️', quiz: 'd',
+      play: (p) => paintGame(p, { title: '☁️ Las nubes', help: 'Elige un color y copia la mitad izquierda, como en un espejo.', colors: ['#ffcc00', '#2d9cff', '#cf142b'], win: '¡Qué arte!' }), text: 'Pintaste como en la Ciudad Universitaria.' }),
+    spot({ title: 'El mosaico', icon: '🧩', how: 'Arma el mosaico de Venezuela', giver: 'dad',
+      offer: ['¡{me}! Junto al Panteón hay un mosaico desordenado.', '¿Lo armas?'], line: '🏛️ Ve al Panteón Nacional', at: [-38, -18], label: 'Armar el mosaico 🧩', quiz: 'a',
+      play: (p) => jigsawGame(p, { title: '🧩 El mosaico', help: 'Toca dos piezas para cambiarlas de lugar.', paint: mosaico, win: '¡Mosaico completo!' }), text: 'Armaste el mosaico junto al Panteón.' }),
+    fiesta({ title: 'Parranda caraqueña', icon: '🪗', how: 'Celebra con joropo', giver: 'sister', offer: ['¡{me}! Lo lograste todo. ¡Armemos la parranda!'], line: '🎉 Ve a la parranda', party: '¡Que suene el joropo!', text: 'Celebraste en Caracas con la familia y {dog}.' }, PARTY),
+  ],
 });

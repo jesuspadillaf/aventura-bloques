@@ -1,7 +1,9 @@
 // Australia: Ópera de Sídney, Puente de la Bahía, bumerán, canguros y koalas, y Uluru.
 import { define, star } from './define.js';
+import { propio, spot, gather, fiesta } from './comun.js';
+import { findGame, throwGame, recipeGame } from './juegos.js';
 
-export default define({
+const base = {
   id: 'australia', name: 'Australia', icon: '🦘', country: 'Australia', continent: 'Oceanía', lat: -33.9, lon: 151.2,
   music: 'outback', musicMsg: '🦘 ¡Ritmo australiano!', sky: 0x86d0ff, ground: [0x8fce5a, 0x85c352], outside: 0x2aa9d8, accent: 0x00843d, plaza: 0xf2e0c0,
   flagPaint: (g, w, h) => { g.fillStyle = '#012169'; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 20; g.beginPath(); g.moveTo(0, 0); g.lineTo(150, 100); g.moveTo(150, 0); g.lineTo(0, 100); g.moveTo(75, 0); g.lineTo(75, 100); g.moveTo(0, 50); g.lineTo(150, 50); g.stroke(); g.strokeStyle = '#c8102e'; g.lineWidth = 10; g.beginPath(); g.moveTo(75, 0); g.lineTo(75, 100); g.moveTo(0, 50); g.lineTo(150, 50); g.stroke(); star(g, 75, 152, 24, '#fff', 7); [[228, 34, 13], [198, 90, 13], [262, 78, 13], [228, 164, 16], [246, 110, 8]].forEach(([x, y, r]) => star(g, x, y, r, '#fff', 7)); },
@@ -57,4 +59,47 @@ export default define({
     e: [['¿De qué color es Uluru?', 'What color is Uluru?', ['Rojo', 'Red'], ['Azul', 'Blue'], ['Morado claro', 'Light purple'], 'Es una roca rojiza.', 'It is a reddish rock.'],
       ['¿En qué continente está Australia?', 'Which continent is Australia on?', ['Oceanía', 'Oceania'], ['África', 'Africa'], ['Europa', 'Europe'], 'Australia es la parte más grande de Oceanía.', 'Australia is the biggest part of Oceania.']],
   },
+};
+
+// Australia: mar al este, desierto rojo al norte; se salta en canguro, se lanza el bumerán y se explora el arrecife.
+const STAR = (add) => { add(0.9, 0.3, 0.3, 0xffd23f, 0, 2.4, 0); add(0.3, 0.9, 0.3, 0xffd23f, 0, 2.4, 0); add(0.15, 2, 0.15, 0x8a5a2b, 0, 1, 0); };
+const KOALA = (add) => { add(0.8, 0.9, 0.7, 0x9ba3ad, 0, 0.55, 0); add(0.7, 0.6, 0.55, 0x9ba3ad, 0, 1.3, 0.1); for (const x of [-0.45, 0.45]) add(0.32, 0.32, 0.2, 0xc9ced6, x, 1.55, 0.05); add(0.18, 0.28, 0.1, 0x222222, 0, 1.22, 0.42); };
+const PARTY = [-4, -6];
+
+export default propio(base, {
+  spawn: { x: -6, z: 24 }, radio: { x: -12, z: 22 }, home: { mom: [-9, 20], dad: [-3, 20], sister: [0, 22] }, party: PARTY, trees: 30, flowers: false,
+  tree: (k, x, z, n) => { if (x < 28 && z > -24) base.tree(k, x, z, n); else if (x < 28) k.cactus(x, z); },
+  at: [[36, 24, 24, 38, Math.PI], [36, -8, 22, -2, -Math.PI / 2], [-38, 24, -24, 36, Math.PI / 2], [-36, -12, -22, -14, Math.PI / 2], [-6, -44, 12, -32]],
+  terrain(k) {
+    k.water(48, -60, 60, 60, 0x1fa6d0);
+    k.paving(40, -60, 48, 60, 0xffe3a3, 0.07);
+    k.paving(-60, -60, 40, -24, 0xd9824a, 0.055);
+    for (const [x, z] of [[-48, -50], [30, -46], [20, -54], [-30, -54]]) k.pyramid(x, z, 5, 2.5, 0xb8502a, 0xc25a30, 5);
+    k.road(-22, 8, 40, 13, 0x8a5a3a);
+  },
+  extra(k) {
+    for (let i = 0; i < 3; i++) { const s = [k.mesh(1.4, 0.15, 3.2, [0xff4fa3, 0xffd23f, 0x2ee6d6][i], 53, 0.3, 0), k.mesh(0.7, 1.4, 0.7, 0x2d9cff, 53, 1.1, 0)];
+      k.anim((dt, t) => { const z = ((t * 3 + i * 30) % 90) - 45; s.forEach((m) => { m.position.z = z; m.position.x = 53 + Math.sin(t + i) * 1.5; }); }); }
+    k.board("G'day", 'Bienvenidos a Australia', -18, 23, 0);
+  },
+  mount: { home: [2, 22], ry: -0.6, speed: 1.6, lift: 1.5, jump: 1.6, bob: 0.45, on: 'Montar al canguro 🦘', off: 'Bajar del canguro 🦘', msg: '🦘 ¡Boing! Con ⬆️ saltas altísimo',
+    model(add) { add(0.9, 1.1, 1, 0xc47f4a, 0, 1.15, 0); add(0.6, 0.7, 0.1, 0xe8c39a, 0, 1.1, 0.55); for (const x of [-0.35, 0.35]) { add(0.32, 0.7, 0.6, 0xb06f3c, x, 0.5, -0.15); add(0.28, 0.16, 0.9, 0xb06f3c, x, 0.1, 0.2); } add(0.3, 0.3, 1.5, 0xb06f3c, 0, 0.4, -1); add(0.55, 0.55, 0.7, 0xc47f4a, 0, 2, 0.6); for (const x of [-0.18, 0.18]) add(0.14, 0.5, 0.1, 0xb06f3c, x, 2.5, 0.45); add(0.1, 0.1, 0.05, 0x111111, -0.18, 2.1, 0.97); add(0.1, 0.1, 0.05, 0x111111, 0.18, 2.1, 0.97); } },
+  missions: [
+    gather({ title: 'Saltos de canguro', icon: '⭐', how: 'Salta en canguro por las estrellas', giver: 'mom', what: 'Estrellas',
+      offer: ['¡Hola, {me}! Te damos la bienvenida a Australia.', 'Esta canguro quiere jugar. ¡Móntate y recoge las 5 estrellas!'],
+      points: [[14, 24], [14, -2], [-18, 2], [-22, -34], [16, -22]], drop: STAR, needMount: '🦘 Las estrellas se recogen montada en el canguro', quiz: 'x', text: 'Recorriste Australia saltando en canguro.' }),
+    gather({ title: 'Koalas escondidos', icon: '🐨', how: 'Encuentra a los 4 koalas', giver: 'sister', what: 'Koalas encontrados', radius: 2.6,
+      offer: ['¡{me}! Cuatro koalas se fueron a jugar a las escondidas.', 'Búscalos por todo el mapa. Mira el minimapa y sigue las luces.'],
+      points: [[-50, 6], [-18, 46], [20, -40], [26, 2]], drop: KOALA, quiz: 'd', text: 'Encontraste a los 4 koalas.' }),
+    spot({ title: 'El bumerán', icon: '🪃', how: 'Lanza el bumerán', giver: 'dad',
+      offer: ['¡{me}! El bumerán lo inventaron los primeros habitantes de Australia.', 'Ve al campo y practica tu puntería.'], line: '🪃 Ve al Campo de Bumerán', at: [-36, 24], label: 'Lanzar el bumerán 🪃', quiz: 'c',
+      play: (p) => throwGame(p, { title: '🪃 El bumerán', help: 'Toca hacia donde quieres lanzar el bumerán.', ball: '🪃', target: '🎯', bg: ['#86d0ff', '#d9925a'], win: '¡Qué puntería!' }), text: 'Lanzaste el bumerán.' }),
+    spot({ title: 'El arrecife de coral', icon: '🐠', how: 'Bucea en el arrecife', giver: 'mom',
+      offer: ['¡{me}! En el mar de Australia está la Gran Barrera de Coral, el arrecife más grande del mundo.', 'Ve a la playa y ponte las gafas de bucear.'], line: '🤿 Ve a la playa del este', at: [44, 10], label: 'Bucear 🤿', quiz: 'b',
+      play: (p) => findGame(p, { title: '🐠 El arrecife', help: 'Toca todas las tortugas.', target: '🐢', others: ['🐠', '🐟', '🐡', '🦀', '🐙', '🪸', '🌿'], bg: ['#2bb8e8', '#0b3d6b'], win: '¡Las viste todas!' }), text: 'Buceaste en la Gran Barrera de Coral.' }),
+    spot({ title: 'Concierto en la Ópera', icon: '🎭', how: 'Dirige la orquesta', giver: 'dad',
+      offer: ['¡{me}! La Ópera de Sídney necesita directora de orquesta.', 'Toca los instrumentos en el orden que pida cada canción.'], line: '🎭 Ve a la Ópera de Sídney', at: [36, 31], label: 'Dirigir la orquesta 🎼', quiz: 'a',
+      play: (p) => recipeGame(p, { title: '🎭 La orquesta', help: 'Toca los instrumentos en el orden de la partitura.', items: ['🎻', '🎺', '🥁', '🎹', '🎸', '🪈'], pedido: 'Canción', win: '¡Bravo! El público aplaude.' }), text: 'Dirigiste un concierto en la Ópera.' }),
+    fiesta({ title: 'Fiesta en el desierto', icon: '🎆', how: 'Celebra cerca de Uluru', giver: 'sister', offer: ['¡{me}! Lo lograste todo. ¡Fiesta frente a la gran roca roja!'], line: '🎉 Ve a la fiesta', party: '¡A saltar como canguros!', text: 'Celebraste en Australia con la familia y {dog}.' }, PARTY),
+  ],
 });

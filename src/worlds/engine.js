@@ -38,6 +38,7 @@ export function buildWorld(scene, spec) {
   const ctx = { scene, S, G, solid, rand, anims, interact, hidden: [], bridges: [], colliders, reserved };
   const F = { cast: false };
   const roads = [];
+  const heightAt = spec.heightAt || (() => 0);
 
   const plane = (w, h, map, x, y, z, ry = 0) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide }));
@@ -45,7 +46,7 @@ export function buildWorld(scene, spec) {
   };
 
   const k = {
-    scene, solid, rand, interact,
+    scene, solid, rand, interact, colliders, heightAt,
     box: (w, h, d, c, x, y, z, o) => S.add(w, h, d, c, x, y, z, o),
     glow: (w, h, d, c, x, y, z, o) => G.add(w, h, d, c, x, y, z, o),
     /** Edificio macizo apoyado en el suelo, con colisión. */
@@ -103,14 +104,17 @@ export function buildWorld(scene, spec) {
   for (let x = -62; x < 62; x += 8) for (let z = -62; z < 62; z += 8) S.add(8, 0.2, 8, ((x + z) / 8) & 1 ? g1 : g2, x + 4, -0.1, z + 4, F);
   S.add(420, 0.2, 420, spec.outside || g2, 0, -0.35, 0, F);
 
-  // Plaza central y calles comunes
+  // Plaza central y calles comunes (los mundos "propios" dibujan su propio mapa)
+  if (!spec.own) {
   k.road(-4, -28, 4, 36, spec.street || 0x6d6a70); k.road(-30, 8, 30, 16, spec.street || 0x6d6a70);
   k.paving(-11, 2, 11, 23, spec.plaza || 0xf2e3c2, 0.065); reserved.push({ minX: -12, maxX: 12, minZ: 2, maxZ: 23 });
-  for (const q of spec.zones) reserved.push({ minX: q.rect[0], maxX: q.rect[2], minZ: q.rect[1], maxZ: q.rect[3] });
+  }
+  if (!spec.own) for (const q of spec.zones) reserved.push({ minX: q.rect[0], maxX: q.rect[2], minZ: q.rect[1], maxZ: q.rect[3] });
 
   spec.build(k);
 
   // Cartel de bienvenida, bancas, faroles y banderas de la plaza
+  if (!spec.own) {
   for (const x of [-5, 5]) { S.add(0.6, 6, 0.6, 0x40506a, x, 3, 25); solid(x, 25, 0.8, 0.8, 99); }
   S.add(11, 2.6, 0.3, 0x162447, 0, 6.2, 25);
   k.sign(spec.welcome, spec.welcomeSub, 0, 6.2, 24.8, Math.PI, 10.4);
@@ -118,14 +122,15 @@ export function buildWorld(scene, spec) {
   [[-7.5, 10, 0], [7.5, 10, 0], [-7.5, 15, Math.PI], [7.5, 15, Math.PI]].forEach(([x, z, r]) => k.bench(x, z, r, spec.accent || 0xff7a1a));
   [[-10, 4], [10, 4], [-10, 21], [10, 21], [-6, -12], [6, -12], [-20, 6], [20, 6]].forEach(([x, z]) => k.lamp(x, z));
   if (spec.flagPaint) { k.flag(spec.flagPaint, -10, 18); k.flag(spec.flagPaint, 7, 18); }
+  }
 
   // Vegetación repartida
   const free = (x, z, m) => !reserved.some((r) => x > r.minX - m && x < r.maxX + m && z > r.minZ - m && z < r.maxZ + m);
-  for (let i = 0, n = 0; i < 1500 && n < 30; i++) { const x = (rand() - 0.5) * 114, z = (rand() - 0.5) * 114; if (!free(x, z, 2.5)) continue; n++; spec.tree(k, x, z, n); }
+  for (let i = 0, n = 0; i < 1500 && n < (spec.trees ?? 30); i++) { const x = (rand() - 0.5) * 114, z = (rand() - 0.5) * 114; if (!free(x, z, 2.5)) continue; n++; spec.tree(k, x, z, n); }
   if (spec.flowers !== false) for (let i = 0, n = 0; i < 900 && n < 55; i++) { const x = (rand() - 0.5) * 114, z = (rand() - 0.5) * 114; if (free(x, z, 0.5)) { k.flower(x, z); n++; } }
 
   // Radio
-  const radio = { x: 8.5, z: 6 };
+  const radio = spec.radio || { x: 8.5, z: 6 };
   const rg = new THREE.Group(); rg.position.set(radio.x, 0, radio.z); scene.add(rg);
   rg.add(block(1.5, 1.0, 0.8, spec.accent || 0xff7a1a, 0, 0.8, 0)); rg.add(block(1.7, 0.3, 1.0, 0x162447, 0, 0.15, 0));
   rg.add(block(0.5, 0.5, 0.1, 0xffffff, -0.4, 0.8, 0.42, false)); rg.add(block(0.5, 0.5, 0.1, 0xffffff, 0.4, 0.8, 0.42, false));
@@ -139,9 +144,9 @@ export function buildWorld(scene, spec) {
   function update(dt) { t += dt; for (const a of anims) a(dt, t); return false; }
 
   Object.assign(api, {
-    colliders, spawn: { x: 0, z: 12 }, sun, radio, porch: { minX: 1e6, maxX: 1e6 + 1, minZ: 1e6, maxZ: 1e6 + 1 }, radioNote: note, update,
-    decorSlots: [], dogBed: { x: 0, z: 0 }, heightAt: () => 0, interact, hidden: [], zones: spec.zones, boat: null, houseBounds: null,
-    paintMinimap, chins: [], spots: spec.spots,
+    colliders, spawn: spec.spawn || { x: 0, z: 12 }, sun, radio, porch: { minX: 1e6, maxX: 1e6 + 1, minZ: 1e6, maxZ: 1e6 + 1 }, radioNote: note, update,
+    decorSlots: [], dogBed: { x: 0, z: 0 }, heightAt, interact, hidden: [], zones: spec.zones, boat: null, houseBounds: null,
+    paintMinimap: spec.paintMinimap || paintMinimap, chins: [], spots: spec.spots,
   });
   return api;
 }
