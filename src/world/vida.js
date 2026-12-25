@@ -23,7 +23,7 @@ const E = {
   cabra: { n: 'Cabra', en: 'Goat', i: '🐐', b: [0.55, 0.6, 0.95], leg: 0.55, h: 0.29, c: 0xd8c4a0, c2: 0x8a6a48, cuello: 0.25, orejas: 'lado', cola: 'corta', cuernos: 'cortos', come: '🌿', dato: 'Las cabras son grandes escaladoras: suben por rocas muy empinadas.' },
   burro: { n: 'Burro', en: 'Donkey', i: '🫏', b: [0.65, 0.7, 1.15], leg: 0.65, h: 0.33, c: 0x9a938c, c2: 0xe8e0d4, cuello: 0.4, orejas: 'largas', cola: 'larga', come: '🥕', dato: 'Los burros tienen muy buena memoria: recuerdan caminos y amigos.' },
   llama: { n: 'Llama', en: 'Llama', i: '🦙', b: [0.6, 0.65, 1], leg: 0.7, h: 0.28, c: 0xf1e3c6, c2: 0xb98a5a, lana: true, cuello: 0.85, orejas: 'punta', cola: 'corta', come: '🌿', dato: 'Las llamas viven en los Andes y ayudan a cargar cosas por la montaña.' },
-  chiguire: { n: 'Chigüire', en: 'Capybara', i: '🦫', b: [0.62, 0.55, 0.95], leg: 0.28, h: 0.32, c: 0xa9713f, c2: 0x6f4a2a, orejas: 'redondas', come: '🍉', dato: 'El chigüire es el roedor más grande del mundo y nada muy bien.' },
+  chiguire: { n: 'Chigüire', en: 'Capybara', i: '🦫', b: [0.66, 0.62, 1.18], leg: 0.27, h: 0.31, c: 0xb07c43, c2: 0x5e3f26, chiguire: true, patasC: 0x7a5230, come: '🍉', dato: 'El chigüire es el roedor más grande del mundo y nada muy bien.' },
   tortuga: { n: 'Tortuga', en: 'Turtle', i: '🐢', b: [0.7, 0.42, 0.85], leg: 0.16, h: 0.2, c: 0x6f8a3a, c2: 0xb8c46a, caparazon: true, cuello: 0.1, lento: true, come: '🥬', dato: 'Algunas tortugas viven más de cien años.' },
   pato: { n: 'Pato', en: 'Duck', i: '🦆', b: [0.38, 0.36, 0.6], leg: 0.18, h: 0.21, c: 0xfff7d8, c2: 0xff9a1f, cuello: 0.22, pico: true, patas: 2, come: '🍞', dato: 'Las plumas del pato no se mojan: el agua les resbala.' },
   panda: { n: 'Panda bebé', en: 'Baby panda', i: '🐼', b: [0.6, 0.55, 0.7], leg: 0.24, h: 0.37, c: 0xffffff, c2: 0x222228, patasC: 0x222228, orejas: 'redondas', ojeras: true, come: '🎋', dato: 'Los pandas comen casi solamente bambú, ¡durante muchas horas!' },
@@ -65,18 +65,37 @@ const MAT = new THREE.MeshLambertMaterial({ vertexColors: true });
 function pieza(fn) { // junta las formas en UNA sola malla (rápido en el iPad)
   const m = mezclador(), tmp = new THREE.Group();
   const bola = (rx, ry, rz, c, x, y, z, giroX = 0, giroZ = 0) => m.put(m.ico, c, x, y + 3.2, z, rx, ry, rz, 0, giroX, giroZ); // +3.2: sin sombra pintada de contacto
+  const bloque = (rx, ry, rz, c, x, y, z) => m.put(BLOQUE, c, x, y + 3.2, z, rx, ry, rz);
   const palo = (r, h, c, x, y, z, giroX = 0, giroZ = 0) => m.put(m.cilindro, c, x, y + 3.2, z, r, h, r, 0, giroX, giroZ);
-  fn(bola, palo); m.build(tmp);
+  fn(bola, palo, bloque); m.build(tmp);
   const mesh = tmp.children[0]; mesh.geometry.translate(0, -3.2, 0); mesh.material = MAT;
   return mesh;
 }
-const ICO2 = new THREE.IcosahedronGeometry(1, 2);
+// bola "cuadrada con esquinas redondas": para cuerpos de barril y hocicos chatos
+const BLOQUE = (() => { const g = new THREE.IcosahedronGeometry(1, 3), P = g.attributes.position, f = (v) => Math.sign(v) * Math.pow(Math.abs(v), 0.55); for (let i = 0; i < P.count; i++) P.setXYZ(i, f(P.getX(i)), f(P.getY(i)), f(P.getZ(i))); g.computeVertexNormals(); return g; })();
 
-function animalModelo(e) {
+/** Cabeza del chigüire: larga y plana, hocico cuadrado, orejas chiquitas atrás y ojos arriba. */
+function cabezaChiguire(e, bloque, bola) {
+  const r = e.h;
+  bloque(r * 0.78, r * 0.72, r * 0.95, e.c, 0, 0, 0);
+  bloque(r * 0.62, r * 0.6, r * 0.7, e.c, 0, -r * 0.1, r * 1.05);
+  bloque(r * 0.54, r * 0.44, r * 0.22, e.c2, 0, -r * 0.18, r * 1.66);
+  for (const s of [-1, 1]) {
+    bola(r * 0.1, r * 0.07, r * 0.05, 0x241610, s * r * 0.26, r * 0.06, r * 1.88);
+    bola(r * 0.09, r * 0.11, r * 0.11, 0x171312, s * r * 0.76, r * 0.34, r * 0.32);
+    bola(r * 0.03, r * 0.035, r * 0.03, 0xffffff, s * r * 0.83, r * 0.38, r * 0.35);
+    bola(r * 0.17, r * 0.22, r * 0.11, e.c2, s * r * 0.52, r * 0.76, -r * 0.55, 0, -s * 0.25);
+  }
+  bola(r * 0.24, r * 0.04, r * 0.05, 0x3a2416, 0, -r * 0.46, r * 1.84);
+}
+
+export function animalModelo(e) {
+  if (typeof e === 'string') e = E[e];
   const [w, h, l] = e.b, g = new THREE.Group(), cy = e.leg + h / 2;
   const hy = cy + h * 0.35 + (e.cuello || 0) * 0.7 + e.h * 0.35, hz = l / 2 + (e.cuello || 0) * 0.3 + e.h * 0.35;
-  const cuerpo = pieza((bola, palo) => {
-    if (e.caparazon) { bola(w / 2, h * 0.75, l / 2, e.c, 0, cy + 0.04, 0); bola(w * 0.54, h * 0.28, l * 0.54, e.c2, 0, cy - h * 0.2, 0); for (const [x, z] of [[0, 0], [-0.17, 0.18], [0.17, 0.18], [-0.17, -0.18], [0.17, -0.18]]) bola(0.11, 0.06, 0.12, 0x58702c, x, cy + h * 0.68 - Math.abs(x) * 0.6 - Math.abs(z) * 0.3, z); }
+  const cuerpo = pieza((bola, palo, bloque) => {
+    if (e.chiguire) bloque(w / 2, h / 2, l / 2, e.c, 0, cy, 0);
+    else if (e.caparazon) { bola(w / 2, h * 0.75, l / 2, e.c, 0, cy + 0.04, 0); bola(w * 0.54, h * 0.28, l * 0.54, e.c2, 0, cy - h * 0.2, 0); for (const [x, z] of [[0, 0], [-0.17, 0.18], [0.17, 0.18], [-0.17, -0.18], [0.17, -0.18]]) bola(0.11, 0.06, 0.12, 0x58702c, x, cy + h * 0.68 - Math.abs(x) * 0.6 - Math.abs(z) * 0.3, z); }
     else { bola(w / 2, h / 2, l / 2, e.c, 0, cy, 0); bola(w * 0.36, h * 0.3, l * 0.4, e.c2, 0, cy - h * 0.22, l * 0.06); }
     if (e.lana) for (let i = 0; i < 16; i++) { const a = i * 2.4, f = -0.5 + (i % 4) / 3; bola(w * 0.22, h * 0.22, l * 0.16, e.c, Math.cos(a) * w * 0.36, cy + Math.abs(Math.sin(a)) * h * 0.36, f * l * 0.7); }
     if (e.manchas) for (const [x, y, z, r] of [[0.42, 0.16, 0.2, 0.3], [-0.4, 0.2, -0.3, 0.34], [0.1, 0.44, -0.18, 0.26], [-0.38, -0.05, 0.34, 0.2]]) bola(w * r * 0.5, h * r, l * r * 0.6, e.manchas, x * w, cy + y * h, z * l);
@@ -91,7 +110,8 @@ function animalModelo(e) {
     if (e.cola === 'gruesa') { bola(0.13, 0.13, 0.5, e.c, 0, cy - h * 0.32, -l * 0.8); bola(0.08, 0.08, 0.3, e.c, 0, 0.12, -l * 1.35); }
     if (e.pico) for (const s of [-1, 1]) bola(0.06, h * 0.3, l * 0.3, 0xf2e6b8, s * w * 0.46, cy + 0.03, -0.05);
   });
-  const cabeza = pieza((bola) => {
+  const cabeza = pieza((bola, palo, bloque) => {
+    if (e.chiguire) { cabezaChiguire(e, bloque, bola); return; }
     const r = e.h, ojo = e.ojeras ? 0x222228 : null;
     bola(r, r * 0.92, r * 0.95, e.c, 0, 0, 0);
     if (e.pico) bola(r * 0.45, r * 0.18, r * 0.7, e.c2, 0, -r * 0.12, r * 1.15);

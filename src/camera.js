@@ -2,6 +2,13 @@
 import * as THREE from '../lib/three.module.js';
 import { GAME } from './config.js';
 
+// tres alturas para el botón 👀
+const VISTAS = [
+  { nombre: '👀 Vista normal', pitch: GAME.camPitch, dist: GAME.camDistance },
+  { nombre: '🔼 Vista alta', pitch: 0.75, dist: 15 },
+  { nombre: '🦅 Vista desde arriba', pitch: 1.35, dist: 26 },
+];
+
 export class FollowCamera {
   constructor(camera, colliders) {
     this.camera = camera;
@@ -11,6 +18,15 @@ export class FollowCamera {
     this.dist = GAME.camDistance;
     this.cur = this.dist;
     this.target = new THREE.Vector3();
+    this.vista = 0; this.meta = null;
+  }
+
+  /** Pasa a la siguiente altura y devuelve su nombre. */
+  nextView() {
+    this.vista = (this.vista + 1) % VISTAS.length;
+    const v = VISTAS[this.vista];
+    this.dist = v.dist; this.meta = v.pitch;
+    return v.nombre;
   }
 
   insideSolid(x, y, z) {
@@ -22,7 +38,9 @@ export class FollowCamera {
 
   update(dt, focus, input) {
     this.yaw -= input.lookDX * 0.006 + input.keyLook * dt * 2;
-    this.pitch = Math.min(1.15, Math.max(0.05, this.pitch + input.lookDY * 0.004));
+    this.pitch = Math.min(1.4, Math.max(0.05, this.pitch + input.lookDY * 0.005));
+    if (Math.abs(input.lookDY) > 2) this.meta = null; // si arrastra con el dedo, manda el dedo
+    if (this.meta !== null) { this.pitch += (this.meta - this.pitch) * Math.min(1, dt * 5); if (Math.abs(this.meta - this.pitch) < 0.005) this.meta = null; }
     input.lookDX = 0; input.lookDY = 0;
 
     this.target.set(focus.x, focus.y + 1.5, focus.z);
@@ -35,7 +53,7 @@ export class FollowCamera {
     let allowed = this.dist;
     for (let d = 1.2; d <= this.dist; d += 0.6) {
       const p = this.target.clone().addScaledVector(dir, d);
-      if (this.insideSolid(p.x, p.y, p.z)) { allowed = Math.max(1.6, d - 0.8); break; }
+      if (this.pitch < 0.9 && p.y < 8 && this.insideSolid(p.x, p.y, p.z)) { allowed = Math.max(1.6, d - 0.8); break; }
     }
     this.cur += (allowed - this.cur) * Math.min(1, dt * (allowed < this.cur ? 18 : 4));
 

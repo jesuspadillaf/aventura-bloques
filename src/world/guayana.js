@@ -1,6 +1,7 @@
 // Mundo 3: Puerto Ordaz (Ciudad Guayana, estado Bolívar, Venezuela) de juguete. Mismas reglas que los otros mundos (límite ±58).
 // Río Orinoco (aguas doradas) y río Caroní (aguas oscuras) que se juntan, Parque Cachamay con sus saltos, Parque La Navidad,
 // represa de Macagua, Mall Orinoquia, plaza con las banderas, tepuyes y Salto Ángel al fondo, toninas, chigüires y guacamayas.
+import { animalModelo } from './vida.js';
 import * as THREE from '../../lib/three.module.js';
 import { COLORS } from '../config.js';
 import { block, buildPerson } from '../characters/voxel.js';
@@ -266,8 +267,7 @@ export function build(scene) {
   const chiguires = [];
   [[-24, -42], [-12, -42.5], [50, 30], [46, 33]].forEach(([x, z], i) => {
     const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = i * 1.2; scene.add(g);
-    g.add(block(1.0, 0.7, 1.7, 0x8a5a2b, 0, 0.6, 0)); g.add(block(0.75, 0.62, 0.7, 0x9c6a35, 0, 0.7, 1.05)); g.add(block(0.2, 0.2, 0.15, 0x5a3c1a, 0.3, 1.1, 1.0)); g.add(block(0.2, 0.2, 0.15, 0x5a3c1a, -0.3, 1.1, 1.0)); g.add(block(0.14, 0.14, 0.14, 0x111, 0.25, 0.85, 1.42, false)); g.add(block(0.14, 0.14, 0.14, 0x111, -0.25, 0.85, 1.42, false));
-    [[-0.35, -0.6], [0.35, -0.6], [-0.35, 0.6], [0.35, 0.6]].forEach(([dx, dz]) => g.add(block(0.2, 0.3, 0.2, 0x6b4421, dx, 0.15, dz)));
+    const cuerpo = animalModelo('chiguire').g; cuerpo.scale.setScalar(1.35); g.add(cuerpo);
     solid(x, z, 1.2, 1.8, 0.8);
     interact.push({ id: 'chiguire' + i, x, z, r: 2.4, label: 'Saludar al chigüire', run: () => { sfx.pop(); giveSticker(activeProfile(), 'chiguire'); showMsg('🦫 ¡Un chigüire! Es el roedor más grande del mundo y vive junto a los ríos.', 3800); } });
     chiguires.push({ g, ph: i });

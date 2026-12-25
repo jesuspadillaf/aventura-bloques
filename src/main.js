@@ -197,6 +197,10 @@ tap($('btnLook'), () => {
     onClose: () => { modalN--; $('buttons').style.display = 'flex'; },
   });
 });
+tap($('btnView'), () => {
+  if (isFrozen()) return;
+  sfx.pop(); showMsg(cam.nextView(), 1400);
+});
 tap($('btnPause'), () => {
   if (isFrozen()) return;
   modalN++; sfx.pop();
