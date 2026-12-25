@@ -34,7 +34,7 @@ export const GAME = {
   playerRadius: 0.45,
   worldHalf: 58,      // límite del mapa (más allá está la playa y el mar)
   camDistance: 9,
-  camPitch: 0.5,
+  camPitch: 0.27,          // mirando más al frente, para ver el horizonte
   maxDpr: 2,
 };
 

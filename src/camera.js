@@ -22,7 +22,7 @@ export class FollowCamera {
 
   update(dt, focus, input) {
     this.yaw -= input.lookDX * 0.006 + input.keyLook * dt * 2;
-    this.pitch = Math.min(1.15, Math.max(0.12, this.pitch + input.lookDY * 0.004));
+    this.pitch = Math.min(1.15, Math.max(0.05, this.pitch + input.lookDY * 0.004));
     input.lookDX = 0; input.lookDY = 0;
 
     this.target.set(focus.x, focus.y + 1.5, focus.z);

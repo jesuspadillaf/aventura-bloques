@@ -11,6 +11,7 @@ export const ALBUMS = [
   { id: 'general', icon: '⭐', name: 'Generales' },
 ];
 export const STICKERS = [
+  { w: 'general', id: 'amigo_animal', icon: '🐾', name: 'Amiga de los animales', how: 'Acaricia a un animal' },
   // ---- San Antonio
   { w: 'sanantonio', id: 'm1', icon: '🐾', name: 'Rastreadora', how: 'Encuentra al perrito' },
   { w: 'sanantonio', id: 'm2', icon: '🥚', name: 'Cascarones', how: 'Reúne los cascarones' },

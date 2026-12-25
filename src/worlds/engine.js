@@ -33,7 +33,7 @@ function signTex(text, sub, bg, fg) {
 
 export function buildWorld(scene, spec) {
   const api = { hooks: {}, riding: null, rideExit: null };
-  const colliders = [], anims = [], interact = [], reserved = [];
+  const colliders = [], anims = [], interact = [], reserved = [], fijos = [];
   const S = createBatch(), G = createBatch({ basic: true });
   const solid = (cx, cz, w, d, h) => colliders.push({ minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - d / 2, maxZ: cz + d / 2, h });
   const rand = rng(spec.seed || 5);
@@ -91,7 +91,7 @@ export function buildWorld(scene, spec) {
     /** Árbol con copa de color (cerezo, araguaney, jacarandá…). */
     tree(x, z, leaf, s = 1) { S.add(0.6 * s, 3 * s, 0.6 * s, 0x7a4a2a, x, 1.5 * s, z); S.add(3.6 * s, 1.6 * s, 3.6 * s, leaf, x, 3.6 * s, z); S.add(2.6 * s, 1.4 * s, 2.6 * s, leaf, x + 0.3 * s, 4.9 * s, z - 0.2 * s); solid(x, z, 0.9 * s, 0.9 * s, 99); },
     bamboo(x, z) { for (let i = 0; i < 6; i++) { const px = x + (rand() - 0.5) * 2, pz = z + (rand() - 0.5) * 2, h = 3.5 + rand() * 2.5; S.add(0.18, h, 0.18, 0x6fbf4a, px, h / 2, pz); S.add(0.7, 0.12, 0.3, 0x8ee05a, px + 0.3, h - 0.3, pz, F); S.add(0.3, 0.12, 0.7, 0x8ee05a, px, h - 1.2, pz + 0.3, F); } solid(x, z, 2, 2, 99); },
-    animal(type, x, z, ry = 0) { const m = makeAnimal(type); m.g.position.set(x, 0, z); m.g.rotation.y = ry; scene.add(m.g); const ph = rand() * 6; anims.push((dt, t) => m.tick(t + ph)); solid(x, z, m.w, m.w, m.solidH || 99); return m.g; },
+    animal(type, x, z, ry = 0) { const m = makeAnimal(type); m.g.position.set(x, 0, z); m.g.rotation.y = ry; scene.add(m.g); const ph = rand() * 6; anims.push((dt, t) => m.tick(t + ph)); solid(x, z, m.w, m.w, m.solidH || 99); fijos.push({ type, g: m.g, w: m.w }); return m.g; },
   };
 
   k.mix = S.mix;
@@ -151,7 +151,7 @@ export function buildWorld(scene, spec) {
   Object.assign(api, {
     colliders, spawn: spec.spawn || { x: 0, z: 12 }, sun, radio, porch: { minX: 1e6, maxX: 1e6 + 1, minZ: 1e6, maxZ: 1e6 + 1 }, radioNote: note, update,
     decorSlots: [], dogBed: { x: 0, z: 0 }, heightAt, interact, hidden: [], zones: spec.zones, boat: null, houseBounds: null,
-    paintMinimap: spec.paintMinimap || paintMinimap, chins: [], spots: spec.spots,
+    paintMinimap: spec.paintMinimap || paintMinimap, chins: [], spots: spec.spots, animales: fijos,
   });
   return api;
 }

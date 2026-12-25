@@ -165,8 +165,8 @@ export function openPlayers(data, { title = '👥 ¿Quién juega?' } = {}) {
 // ---------- nombres y ajustes ----------
 export function openNames(data, { firstRun = false } = {}) {
   return new Promise((resolve) => {
-    const S = data.settings, N = S.names;
-    const F = [['title', 'Título del juego', S], ['sister', 'Hermana mayor', N], ['guarda', 'Guardaparque', N], ['nonna', 'Nonna (Italia)', N], ['mom', 'Mamá', N], ['dad', 'Papá', N], ['abuela', 'Abuela', N], ['abuelo', 'Abuelo', N], ['tia', 'Tía', N], ['tia2', 'Tía menor', N], ['dog', 'Perrito', N]];
+    const S = data.settings;
+    const F = [['title', 'Título del juego', S]]; // los personajes tienen nombre fijo: solo se cambian los de quienes juegan
     const s = openSheet(firstRun ? '¡Bienvenidos! Cuéntanos quiénes juegan' : '⚙️ Ajustes', '', { closable: !firstRun, onClose: () => resolve() });
     const commit = () => {
       s.body.querySelectorAll('.sin[data-k]').forEach((i) => { const [, , o] = F.find((f) => f[0] === i.dataset.k); const v = i.value.trim().slice(0, 20); if (v) o[i.dataset.k] = v; });
@@ -178,7 +178,7 @@ export function openNames(data, { firstRun = false } = {}) {
       s.body.innerHTML = `<p style="margin:0 0 6px;font-size:16px;color:#567">Los nombres solo se guardan en este dispositivo.</p>
         <h3>👥 Jugadores</h3>${data.profiles.map(row).join('')}
         ${data.profiles.length < MAX_PLAYERS ? '<div class="row"><button class="mbtn y" id="add">➕ Agregar jugador</button></div>' : ''}
-        <h3>👨‍👩‍👧 Familia y juego</h3>
+        <h3>🎮 Juego</h3>
         ${F.map(([k, label, o]) => `<label class="lab">${label}</label><input class="sin" data-k="${k}" maxlength="20" value="${esc(o[k] || '')}">`).join('')}
         <div class="row" style="margin-top:14px"><button class="mbtn g" id="ok">✔ Guardar</button></div>`;
       s.body.querySelectorAll('[data-p]').forEach((r) => {

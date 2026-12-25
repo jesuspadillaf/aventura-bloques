@@ -1,5 +1,7 @@
 // Arranque y bucle principal.
 import { suave, ambientar } from './world/suave.js';
+import { horizonte } from './world/horizonte.js';
+import { poblar } from './world/vida.js';
 import * as THREE from '../lib/three.module.js';
 import { GAME, DEFAULT_LOOKS } from './config.js';
 import { load, save, profileName, playerColor } from './save.js';
@@ -63,12 +65,13 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 suave.activo = !/[?&]suave=0/.test(location.search); // antes de crear cualquier pieza
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(55, 1, 0.4, 500);
+const camera = new THREE.PerspectiveCamera(55, 1, 0.4, 1400);
 
 const world = SPEC ? buildWorld(scene, SPEC) : DENVER ? buildDenver(scene) : ITALIA ? buildItalia(scene) : GUAYANA ? buildGuayana(scene) : SANTIAGO ? buildSantiago(scene) : buildSanAntonio(scene);
 const player = new Player(scene, world, activeP().look);
 player.pos.set(world.spawn.x, 0, world.spawn.z);
 const ambiente = ambientar(scene, world.heightAt ? (x, z) => world.heightAt(x, z) : undefined);
+const paisaje = suave.activo ? horizonte(scene, MUNDO) : null;
 const cam = new FollowCamera(camera, world.colliders);
 cam.yaw = 0.5;
 
@@ -96,6 +99,9 @@ const SAY_GY = {
   guarda: (me) => [`¡Hola, ${me}! La represa de Macagua da luz a muchas casas de Venezuela.`, 'En el estado Bolívar hay selva, ríos y montañas con la cima plana.'],
 };
 const SAY = SPEC ? Object.fromEntries(Object.entries(SPEC.say).map(([k, lines]) => [k, (me) => lines.map((t) => t.replace('{me}', me))])) : DENVER ? SAY_DEN : ITALIA ? SAY_IT : GUAYANA ? SAY_GY : SANTIAGO ? SAY_SCL : SAY_SA;
+
+// ---- Animales sueltos, gente paseando, pájaros y detalles del suelo
+const vida = suave.activo ? poblar(scene, world, MUNDO, { player, profile: activeP }) : null;
 
 // ---- El perrito
 const dog = new Dog(scene, world, activeP().dogItem || 'none', DENVER ? 'blanca' : 'schnauzer');
@@ -231,6 +237,7 @@ function nearestInteractable() {
   for (const it of seatItems) consider(it);
   npcs.forEach((n) => consider({ id: n.kind, x: n.pos.x, z: n.pos.z, r: 2.6, label: N()[n.kind] }));
   mi.forEach(consider);
+  if (!best && vida) vida.items().forEach(consider); // las misiones y las personas van primero
   return best;
 }
 function labelOf(it) {
@@ -293,6 +300,8 @@ function frame() {
   cam.update(dt, player.pos, input);
   world.update(dt, player.pos);
   ambiente(dt);
+  if (paisaje) paisaje(dt, camera.position);
+  if (vida) vida.update(dt);
   photoFloat(now / 1000);
 
   dog.update(dt, player, world.hidden);
@@ -348,7 +357,7 @@ function frame() {
 requestAnimationFrame(frame);
 
 // Para depurar desde la consola del navegador.
-window.__game = { player, cam, input, scene, world, dog, npcs, data, renderer, missions };
+window.__game = { player, cam, input, scene, world, dog, npcs, data, renderer, missions, vida };
 
 // App instalable y sin conexión (solo con http/https).
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});

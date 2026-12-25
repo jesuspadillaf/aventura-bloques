@@ -31,30 +31,18 @@ export function redonda(w, h, d) {
 
 const rng = (seed) => () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
-/** Cielo con degradado, nubes, luz cálida, matas de pasto y brillo sobre el agua. Sirve para cualquier mundo ya construido.
+/** Luz cálida, matas de pasto y brillo sobre el agua. Sirve para cualquier mundo ya construido.
  *  Devuelve update(dt). `heightAt` evita poner pasto o agua donde el terreno sube. */
+/** Suelo plano más alto en un punto (o null). */
+export const sueloEn = (x, z) => { let best = null; for (const f of suave.suelos) if (x > f.x0 && x < f.x1 && z > f.z0 && z < f.z1 && (!best || f.y > best.y)) best = f; return best; };
+
 export function ambientar(scene, heightAt = () => 0) {
   if (!suave.activo) return () => {};
   const rand = rng(11), anims = [];
-  const sky = scene.background && scene.background.isColor ? scene.background.clone() : new THREE.Color(0x8fd0ff);
-  const c = document.createElement('canvas'); c.width = 4; c.height = 256; const g = c.getContext('2d');
-  const grad = g.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0, '#' + sky.clone().multiplyScalar(0.72).getHexString()); grad.addColorStop(0.55, '#' + sky.getHexString()); grad.addColorStop(1, '#fff3dc');
-  g.fillStyle = grad; g.fillRect(0, 0, 4, 256);
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; scene.background = tex;
-
   scene.traverse((o) => {
     if (o.isHemisphereLight) { o.color.set(0xdcecff); o.groundColor.set(0xd8b98a); o.intensity = 1.15; }
     else if (o.isDirectionalLight) { o.color.set(0xffe3b0); o.intensity = 2.3; o.shadow.radius = 3; }
   });
-
-  const puff = new THREE.IcosahedronGeometry(1, 2), white = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x9fb4cc, fog: false });
-  for (let i = 0; i < 9; i++) {
-    const cloud = new THREE.Group(), x = (rand() - 0.5) * 240, z = -90 - rand() * 90, y = 34 + rand() * 24;
-    for (let k = 0; k < 5; k++) { const m = new THREE.Mesh(puff, white); const s = 3 + rand() * 3 - Math.abs(k - 2); m.scale.set(s * 1.3, s * 0.8, s); m.position.set((k - 2) * 4, rand() * 1.5, rand() * 2); cloud.add(m); }
-    cloud.position.set(x, y, z); scene.add(cloud);
-    anims.push((dt) => { cloud.position.x += dt * 0.8; if (cloud.position.x > 140) cloud.position.x = -140; });
-  }
 
   // qué hay en la superficie de cada punto (el suelo plano más alto)
   const col = new THREE.Color();

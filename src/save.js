@@ -30,7 +30,7 @@ export function load() {
     if (raw) {
       const oldNames = (raw.settings || {}).names || {};
       Object.assign(d.settings, raw.settings || {});
-      d.settings.names = Object.assign(defaults().settings.names, oldNames);
+      d.settings.names = defaults().settings.names; // los personajes ya no se renombran (oldNames solo migra jugadores)
       if (Array.isArray(raw.profiles) && raw.profiles.length) {
         d.profiles = raw.profiles.slice(0, MAX_PLAYERS).map((p, i) => {
           const id = p.id || ('p' + (i + 1));
